@@ -95,8 +95,7 @@ export function PassoDaFila({
 /**
  * Cancelar direto da fila (pedido da área de 06/11), em vez de abrir a
  * solicitação. Não apaga: o pedido sai da fila e fica no histórico como
- * cancelado, com o motivo, e o saldo do mês continua contando, porque a área
- * reenvia. O pedido de teste tem caminho melhor, e a confirmação aponta para ele.
+ * cancelado, com o motivo, e sai do saldo do mês. O pedido de teste tem caminho melhor, e a confirmação aponta para ele.
  */
 export function CancelarNaFila({
   solicitacaoId,

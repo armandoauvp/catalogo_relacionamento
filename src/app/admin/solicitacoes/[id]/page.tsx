@@ -42,6 +42,7 @@ export default async function DetalheSolicitacaoPage({
             select: {
               nome: true,
               urlCompra: true,
+              notaDeCompra: true,
               origem: true,
               controlaEstoque: true,
               estoque: true,

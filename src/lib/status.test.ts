@@ -200,12 +200,13 @@ describe('mudança para o mesmo status', () => {
 })
 
 describe('saldo do mês', () => {
-  // A spec mandava excluir cancelados e devolvidos. A área corrigiu: devolução
-  // normalmente vira reenvio, então o dinheiro segue comprometido.
-  it('conta todos os status, inclusive cancelado e devolvido', () => {
+  // Devolução normalmente vira reenvio, então o dinheiro segue comprometido;
+  // o cancelado não chegou a ir (área, 30/11/2026).
+  it('conta todos os status menos o cancelado, e o devolvido entra', () => {
     for (const status of Object.values(StatusSolicitacao)) {
-      expect(contaNoSaldo(status)).toBe(true)
+      expect(contaNoSaldo(status)).toBe(status !== StatusSolicitacao.cancelado)
     }
+    expect(contaNoSaldo(StatusSolicitacao.devolvido)).toBe(true)
   })
 })
 

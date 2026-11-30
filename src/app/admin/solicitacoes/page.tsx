@@ -199,7 +199,7 @@ export default async function AdminSolicitacoesPage({
         <Stat
           rotulo="Valor somado"
           valor={formatarBRL(soma._sum.valorTotal ?? totalDosItens([]))}
-          apoio="Todos os status entram na conta, cancelados e devolvidos inclusive; o teste fica de fora."
+          apoio="A conta do saldo: o cancelado e o teste ficam de fora; o devolvido entra."
         />
         <Stat
           rotulo="Precisando de atenção"

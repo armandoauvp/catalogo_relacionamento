@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { db } from './db'
+import { STATUS_FORA_DO_SALDO } from './status'
 import { ordemDeClientes, whereDeClientes, type FiltroDeClientes } from './filtro-de-clientes'
 import { acumularEtiquetas, type cadastroDoSiteSchema } from './validators/cliente'
 
@@ -16,11 +17,14 @@ export async function clientesDoFiltro(filtro: FiltroDeClientes, limite?: number
     ...(limite ? { take: limite } : {}),
   })
 
-  // Tudo conta, cancelado e devolvido inclusive, como no saldo do mês: a área reenvia.
+  // A mesma conta do saldo do mês: o cancelado não chegou a ir, o devolvido conta.
   const totais = clientes.length
     ? await db.solicitacao.groupBy({
         by: ['clienteId'],
-        where: { clienteId: { in: clientes.map((c) => c.id) } },
+        where: {
+          clienteId: { in: clientes.map((c) => c.id) },
+          status: { notIn: [...STATUS_FORA_DO_SALDO] },
+        },
         _sum: { valorTotal: true },
       })
     : []

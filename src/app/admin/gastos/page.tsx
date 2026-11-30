@@ -62,7 +62,7 @@ export default async function GastosPage({
     <>
       <CabecalhoDaPagina
         titulo="Gasto por consultor"
-        descricao="O acumulado de cada um no período, pela mesma conta do saldo do mês: todos os status entram, cancelados e devolvidos inclusive, e o teste fica de fora."
+        descricao="O acumulado de cada um no período, pela mesma conta do saldo do mês: o cancelado e o teste ficam de fora, e o devolvido entra, porque a área reenvia."
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">

@@ -7,10 +7,9 @@ import { ZERO, dinheiro, type Dinheiro } from './money'
 /**
  * Saldo gasto no mês (seção 8 da spec).
  *
- * Soma do `valor_total` de **todas** as solicitações do consultor no mês
- * corrente, canceladas e devolvidas inclusive: a área reenvia, então o dinheiro
- * continua comprometido. Quem decide o que fica de fora é `STATUS_FORA_DO_SALDO`,
- * hoje vazia de propósito, ver `src/lib/status.ts`.
+ * Soma do `valor_total` das solicitações do consultor no mês corrente,
+ * devolvidas inclusive, porque a área reenvia. Quem decide o que fica de fora é
+ * `STATUS_FORA_DO_SALDO` (hoje, só o cancelado), ver `src/lib/status.ts`.
  *
  * Estourar o limite apenas sinaliza no V1. O bloqueio depende de decisão da
  * área, e por isso `estourou` é devolvido como informação, não como veto.
@@ -190,7 +189,7 @@ export function atalhosDoGasto(hoje: Date = new Date()) {
 
 /**
  * Quanto cada consultor gastou num período, pela mesma regra do saldo do mês:
- * todos os status, sem o teste. Entra quem gastou no período, ativo ou não, e
+ * sem o cancelado e sem o teste. Entra quem gastou no período, ativo ou não, e
  * todo consultor ativo, com zero quando não pediu nada.
  */
 export async function gastoPorConsultor(periodo: { inicio?: Date; fim?: Date }) {

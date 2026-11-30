@@ -2024,8 +2024,8 @@ function Resumo({
 /**
  * Quanto do mês já foi, com este pedido contado dentro.
  *
- * A conta é a de `src/lib/saldo.ts`: tudo conta, cancelado e devolvido
- * inclusive, porque a área reenvia. Estourar sinaliza e não impede, ver
+ * A conta é a de `src/lib/saldo.ts`: tudo conta menos o cancelado, e o
+ * devolvido entra, porque a área reenvia. Estourar sinaliza e não impede, ver
  * `docs/05-perguntas-em-aberto.md`.
  */
 function BarraDeSaldo({ saldo }: { saldo: Saldo }) {

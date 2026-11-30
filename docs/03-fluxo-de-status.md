@@ -156,15 +156,16 @@ solicitação passa a ser derivado dos itens.
 
 ## Efeito no saldo
 
-**Todos os status entram no gasto do mês**, cancelados e devolvidos inclusive.
+**Todos os status entram no gasto do mês, menos o cancelado.** O devolvido
+entra.
 
-A spec v1 dizia para excluir os dois, e o código chegou a fazer isso. A área
-corrigiu: uma devolução normalmente vira reenvio, então o dinheiro segue
-comprometido, e tirar esses casos da conta subestimaria o gasto do consultor.
+A spec v1 dizia para excluir os dois. A área corrigiu primeiro para contar
+tudo, porque uma devolução normalmente vira reenvio e o dinheiro segue
+comprometido. Em 30/11/2026 tirou o cancelado: ele não chegou a ir.
 
-`STATUS_FORA_DO_SALDO` continua existindo, vazia. Ela é o lugar único da
-pergunta "isto conta no saldo?": se um dia algum status deixar de contar, ele
-entra ali e a mudança vale de uma vez para o saldo, o painel e a exportação.
+`STATUS_FORA_DO_SALDO` é o lugar único da pergunta "isto conta no saldo?", e
+vale de uma vez para o saldo, o painel, o Gasto por consultor e o total de
+cada cliente. O teste fica fora por outro caminho (`Solicitacao.teste`).
 
 ## Rastreio
 

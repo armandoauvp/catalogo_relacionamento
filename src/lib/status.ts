@@ -66,16 +66,13 @@ export const STATUS_QUE_EXIGEM_MOTIVO: readonly StatusSolicitacao[] = [
 /**
  * Status que não contam para o saldo gasto no mês.
  *
- * Vazio de propósito. A spec dizia para excluir cancelados e devolvidos, mas a
- * área corrigiu: uma devolução normalmente vira reenvio, então o dinheiro
- * continua comprometido e tirar esses casos da conta subestimaria o gasto.
- *
- * Mantido como lista, e não removido, porque a pergunta "isto conta no saldo?"
- * segue sendo uma decisão de negócio: se um dia algum status deixar de contar,
- * ele entra aqui e vale para o saldo, para o painel e para a exportação de uma
- * vez só.
+ * Só o cancelado (área, 30/11/2026): ele não chegou a ir. O devolvido
+ * continua contando, porque normalmente vira reenvio e o dinheiro segue
+ * comprometido. Vale de uma vez para o saldo, o painel e o total do cliente.
  */
-export const STATUS_FORA_DO_SALDO: readonly StatusSolicitacao[] = [] as const
+export const STATUS_FORA_DO_SALDO: readonly StatusSolicitacao[] = [
+  StatusSolicitacao.cancelado,
+] as const
 
 export const ROTULO_STATUS: Record<StatusSolicitacao, string> = {
   pendente: 'Pendente',

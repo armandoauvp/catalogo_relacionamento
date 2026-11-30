@@ -166,7 +166,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'limite-mes',
     pergunta: 'Quanto ainda posso gastar no mês?',
     resposta:
-      'A nova solicitação mostra a barra do mês já contando o pedido que você está montando. Passar do limite não bloqueia: a área é avisada e pode compensar em outro mês. Tudo conta no gasto do mês, inclusive o que foi cancelado ou devolvido.',
+      'A nova solicitação mostra a barra do mês já contando o pedido que você está montando. Passar do limite não bloqueia: a área é avisada e pode compensar em outro mês. Tudo conta no gasto do mês, menos o que foi cancelado; o devolvido conta, porque a área reenvia.',
     href: '/solicitacoes/nova',
     rotuloDoLink: 'Nova solicitação',
     exige: 'saldo.verProprio',
@@ -245,7 +245,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'cancelar',
     pergunta: 'Preciso cancelar ou corrigir um pedido. Como faço?',
     resposta:
-      'Corrigir e cancelar são do Admin de Relacionamento: fale com ele dizendo o código da solicitação. O que foi cancelado continua contando no gasto do mês.',
+      'Corrigir e cancelar são do Admin de Relacionamento: fale com ele dizendo o código da solicitação. O que foi cancelado sai do gasto do mês.',
     exige: 'solicitacao.criar',
     excetoQuem: 'solicitacao.alterarStatus',
     termos: ['cancelamento', 'corrigir', 'errei', 'mudar', 'editar', 'desistir'],
@@ -540,7 +540,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'gasto-acumulado',
     pergunta: 'Onde vejo quanto cada consultor gastou no ano, ou desde o início?',
     resposta:
-      'Em Administração → Gasto por consultor. Escolha o período (desde o início, este ano, este mês, mês passado ou as datas que quiser) e a tabela mostra o total e as solicitações de cada um. O nome abre a Gestão já filtrada, para ver os pedidos e exportar. A conta é a do saldo: todos os status entram, e o teste fica de fora.',
+      'Em Administração → Gasto por consultor. Escolha o período (desde o início, este ano, este mês, mês passado ou as datas que quiser) e a tabela mostra o total e as solicitações de cada um. O nome abre a Gestão já filtrada, para ver os pedidos e exportar. A conta é a do saldo: o cancelado e o teste ficam de fora, e o devolvido entra.',
     href: '/admin/gastos',
     rotuloDoLink: 'Abrir Gasto por consultor',
     exige: 'saldo.verTodos',

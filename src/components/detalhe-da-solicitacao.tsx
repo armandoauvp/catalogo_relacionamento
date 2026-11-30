@@ -33,7 +33,7 @@ export type SolicitacaoDetalhada = Prisma.SolicitacaoGetPayload<{
   include: {
     cliente: true
     consultor: { select: { nome: true } }
-    itens: { include: { produto: { select: { nome: true; urlCompra: true } } } }
+    itens: { include: { produto: { select: { nome: true; urlCompra: true; notaDeCompra: true } } } }
     historico: { include: { usuario: { select: { nome: true } } } }
     alteracoes: { include: { usuario: { select: { nome: true } } } }
   }
@@ -99,6 +99,12 @@ export function DetalheDaSolicitacao({
                         >
                           {site.replace(/^https?:\/\//, '')}
                         </a>
+                      ) : null}
+                      {/* Kit encomendado direto: sem isso, o detalhe não diz de onde ele vem. */}
+                      {item.produto?.notaDeCompra ? (
+                        <span className="text-muted-foreground mt-0.5 block truncate text-xs">
+                          {item.produto.notaDeCompra}
+                        </span>
                       ) : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{item.quantidade}</TableCell>
