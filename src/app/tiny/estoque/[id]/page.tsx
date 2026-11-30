@@ -9,6 +9,8 @@ import { comConta, CONTA_PADRAO, contaDoParametro, NOME_DA_CONTA } from '@/lib/t
 import { ErroDoTiny } from '@/lib/tiny/erros'
 import type { EstoqueDoProduto } from '@/lib/tiny/leitura'
 import { CabecalhoDaPagina } from '@/components/pagina'
+import { CAMPOS_DA_ENTRADA, EntradasNoEstoque } from '../../entradas-no-estoque'
+import { DarEntrada } from './dar-entrada'
 import { Stat } from '@/components/stat'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -60,6 +62,16 @@ export default async function SaldoNoTinyPage({
           select: { id: true, nome: true, origem: true, controlaEstoque: true, estoque: true },
         })
       : null
+
+  // O que esta ferramenta já lançou no estoque deste produto, na mesma conta.
+  const entradas = estoque?.codigo
+    ? await db.entradaEstoqueTiny.findMany({
+        where: { conta, sku: estoque.codigo },
+        orderBy: { criadoEm: 'desc' },
+        take: 10,
+        select: CAMPOS_DA_ENTRADA,
+      })
+    : []
 
   return (
     <>
@@ -154,6 +166,9 @@ export default async function SaldoNoTinyPage({
             </div>
 
             <div className="space-y-6">
+              {estoque.codigo ? (
+                <DarEntrada conta={conta} tinyProdutoId={id} unidade={estoque.unidade} />
+              ) : null}
               {imagem ? (
                 <div className="bg-card overflow-hidden rounded-lg border">
                   {/* Foto hospedada no Tiny, fora do domínio que o next/image conhece. */}
@@ -190,6 +205,11 @@ export default async function SaldoNoTinyPage({
                 ) : (
                   <p className="text-muted-foreground">Nenhum presente do catálogo usa este SKU.</p>
                 )}
+              </section>
+
+              <section className="bg-card rounded-lg border p-5">
+                <h2 className="font-display mb-2 text-lg font-semibold">Entradas lançadas daqui</h2>
+                <EntradasNoEstoque entradas={entradas} podeReenviar comProduto={false} />
               </section>
             </div>
           </div>

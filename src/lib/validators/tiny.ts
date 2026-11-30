@@ -111,3 +111,25 @@ export const configuracaoTinySchema = z.object({
   formaFrete: textoOpcional,
   marcadorPresentes: textoCurto('o marcador dos presentes', 50),
 })
+
+/**
+ * Entrada de reposição no estoque do Tiny, sem destinatário. O custo aceita
+ * vírgula, como a pessoa digita; vazio é entrada sem custo.
+ */
+export const entradaNoEstoqueSchema = z.object({
+  conta,
+  tinyProdutoId: z.string().regex(/^\d+$/, 'Produto inválido.'),
+  quantidade: z.coerce
+    .number({ message: 'Informe a quantidade.' })
+    .int('A quantidade é em peças inteiras.')
+    .min(1, 'Quantidade mínima é 1.')
+    .max(10_000, 'Quantidade alta demais: confira.'),
+  precoUnitario: z
+    .string()
+    .trim()
+    // Com vírgula, o ponto é milhar ("1.234,56"); sem ela, é o decimal ("12.50").
+    .transform((v) => (v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v))
+    .pipe(z.union([z.literal(''), valorEmTexto]))
+    .transform((v) => v || null),
+  observacao: z.string().trim().max(100, 'A observação vai até 100 caracteres.').default(''),
+})

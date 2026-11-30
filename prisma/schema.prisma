@@ -131,6 +131,7 @@ model Usuario {
   lotesTiny         LoteTiny[]
   pedidosTiny       PedidoTiny[]
   contatosTiny      ContatoTiny[]
+  entradasEstoque   EntradaEstoqueTiny[]
   eventosTiny       EventoTiny[]
   /// Os perfis cujo tour guiado a pessoa já viu, para não reabrir sozinho.
   toursVistos       String[]                  @default([]) @map("tours_vistos")
@@ -391,9 +392,11 @@ model SolicitacaoItem {
   /// O item do catálogo usa o SKU do produto e deixa este nulo.
   skuTiny        String?   @map("sku_tiny")
 
-  solicitacao Solicitacao @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
-  produto     Produto?    @relation(fields: [produtoId], references: [id], onDelete: Restrict)
-  compradoPor Usuario?    @relation("ItensComprados", fields: [compradoPorId], references: [id], onDelete: Restrict)
+  solicitacao      Solicitacao         @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
+  produto          Produto?            @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  compradoPor      Usuario?            @relation("ItensComprados", fields: [compradoPorId], references: [id], onDelete: Restrict)
+  /// A entrada no estoque do Tiny lançada quando o item chegou.
+  entradaNoEstoque EntradaEstoqueTiny?
 
   @@index([solicitacaoId])
   @@index([produtoId])
@@ -807,6 +810,50 @@ model LoteTiny {
 
   @@index([criadoEm])
   @@map("lotes_tiny")
+}
+
+enum OrigemEntradaEstoque {
+  /// O item comprado chegou ("Chegou"): entra no estoque e o pedido dá a saída.
+  chegada
+  /// Compra de reposição, sem destinatário: só entra no estoque.
+  reposicao
+}
+
+/// Uma entrada no estoque do Tiny. Vai pela mesma fila dos pedidos, e antes
+/// deles: o item entra e o pedido do presente dá a saída, os dois lançamentos
+/// no controle de estoque de lá (pedido do Murilo, 30/11/2026).
+model EntradaEstoqueTiny {
+  id                 String               @id @default(cuid())
+  conta              ContaTiny            @default(consultoria)
+  origem             OrigemEntradaEstoque
+  /// O item que chegou. Único: chegar de novo depois de uma volta não lança outra entrada.
+  solicitacaoItemId  String?              @unique @map("solicitacao_item_id")
+  sku                String
+  /// Já conhecido quando a entrada parte da tela do produto; senão, a fila procura pelo SKU.
+  tinyProdutoId      String?              @map("tiny_produto_id")
+  descricao          String
+  quantidade         Int
+  precoUnitario      Decimal?             @map("preco_unitario") @db.Decimal(12, 2)
+  observacao         String
+  envio              EnvioTiny            @default(pendente)
+  tentativas         Int                  @default(0)
+  proximaTentativaEm DateTime             @default(now()) @map("proxima_tentativa_em")
+  erro               String?
+  /// O lançamento criado no Tiny e o saldo que ele informou depois da entrada.
+  tinyLancamentoId   String?              @map("tiny_lancamento_id")
+  saldoDepois        String?              @map("saldo_depois")
+  criadoPorId        String?              @map("criado_por_id")
+  enviadoEm          DateTime?            @map("enviado_em")
+  criadoEm           DateTime             @default(now()) @map("criado_em")
+  atualizadoEm       DateTime             @updatedAt @map("atualizado_em")
+
+  solicitacaoItem SolicitacaoItem? @relation(fields: [solicitacaoItemId], references: [id], onDelete: Restrict)
+  criadoPor       Usuario?         @relation(fields: [criadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([envio, proximaTentativaEm])
+  @@index([sku])
+  @@index([criadoEm])
+  @@map("entradas_estoque_tiny")
 }
 
 /// Um contato (cliente) que esta ferramenta cria ou atualiza no Tiny. Vai pela

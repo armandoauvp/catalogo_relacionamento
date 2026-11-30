@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/table'
 import { AtualizarEnquanto, BotaoReenviar, BotoesDaFila } from './acoes-da-fila'
 import { SeloDoPedido } from './selo-do-pedido'
+import { CAMPOS_DA_ENTRADA, EntradasNoEstoque } from './entradas-no-estoque'
 import { ConfiguracaoDosPresentes } from './configuracao'
 
 /**
@@ -85,7 +86,7 @@ export default async function TinyPage({
     },
   ].filter((f): f is FiltroAtivo => Boolean(f))
 
-  const [configuracao, porEnvio, enviadosNaUltimaSemana, lotes, pedidos, eventos] =
+  const [configuracao, porEnvio, enviadosNaUltimaSemana, lotes, pedidos, eventos, entradas] =
     await Promise.all([
       configuracaoTiny(),
       db.pedidoTiny.groupBy({ by: ['envio'], _count: { _all: true } }),
@@ -112,6 +113,11 @@ export default async function TinyPage({
         orderBy: { criadoEm: 'desc' },
         take: 12,
         include: { usuario: { select: { nome: true } } },
+      }),
+      db.entradaEstoqueTiny.findMany({
+        orderBy: { criadoEm: 'desc' },
+        take: 12,
+        select: CAMPOS_DA_ENTRADA,
       }),
     ])
 
@@ -388,6 +394,17 @@ export default async function TinyPage({
             </Table>
           </div>
         )}
+      </section>
+
+      <section aria-labelledby="entradas" className="bg-card mb-8 rounded-lg border p-5">
+        <h2 id="entradas" className="font-display mb-1 text-lg font-semibold">
+          Entradas no estoque
+        </h2>
+        <p className="text-muted-foreground mb-3 text-sm">
+          O &quot;Chegou&quot; lança a entrada de cada item, e o pedido dá a saída. A reposição sem
+          destinatário entra pela tela do produto, em Estoque.
+        </p>
+        <EntradasNoEstoque entradas={entradas} podeReenviar />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

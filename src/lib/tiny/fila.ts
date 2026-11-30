@@ -11,6 +11,7 @@ import {
   pesquisarProdutos,
 } from './api'
 import { conferirSku } from './skus'
+import { gravarEntradasDaChegada, processarEntradas } from './estoque'
 import { montarContato } from './contato'
 import {
   cancelamentoCabe,
@@ -161,6 +162,20 @@ const avisoDeSemSku = (nomes: string[]) =>
  * (o reenvio é pela tela do Tiny), a não ser que o pedido tenha sido cancelado
  * por uma volta (`reabrirPresente`).
  */
+/**
+ * O item comprado chegou: a entrada de cada um vai para a fila, na mesma
+ * transação do "Chegou", com o Tiny ligado como para o pedido do presente.
+ */
+export async function enfileirarEntradasDaChegada(
+  tx: Banco,
+  solicitacaoId: string,
+  usuarioId: string | null = null,
+): Promise<boolean> {
+  if (!tinyLigado(CONTA_PADRAO)) return false
+  if (!(await configuracaoTiny(tx)).enviarPresentes) return false
+  return (await gravarEntradasDaChegada(tx, solicitacaoId, usuarioId)) > 0
+}
+
 export async function enfileirarPresente(
   tx: Banco,
   solicitacaoId: string,
@@ -392,6 +407,8 @@ export type ResultadoDaRodada = {
   situacoes: number
   /** Contatos incluídos ou alterados no Tiny. */
   contatos: number
+  /** Entradas lançadas no estoque do Tiny. */
+  entradas: number
   /** A rodada parou porque o token ou a conta do Tiny estão com problema. */
   interrompida: string | null
 }
@@ -411,6 +428,7 @@ export async function processarFila({
     adiados: 0,
     situacoes: 0,
     contatos: 0,
+    entradas: 0,
     interrompida: null,
   }
   const contas = contasLigadas()
@@ -426,6 +444,7 @@ export async function processarFila({
   }
   await db.pedidoTiny.updateMany({ where: preso, data: { envio: 'pendente' } })
   await db.contatoTiny.updateMany({ where: preso, data: { envio: 'pendente' } })
+  await db.entradaEstoqueTiny.updateMany({ where: preso, data: { envio: 'pendente' } })
 
   // Uma chamada ao Tiny por vez, com intervalo entre todas, de qualquer tipo.
   let chamou = false
@@ -446,6 +465,7 @@ export async function processarFila({
     resultado.adiados = daConta.adiados
     resultado.situacoes = daConta.situacoes
     resultado.contatos = daConta.contatos
+    resultado.entradas = daConta.entradas
     if (daConta.interrompida) paradas.push(`${NOME_DA_CONTA[conta]}: ${daConta.interrompida}`)
   }
   resultado.interrompida = paradas.length ? paradas.join(' · ') : null
@@ -496,6 +516,16 @@ async function rodadaDaConta(
   resultado: ResultadoDaRodada,
   agora: () => Date,
 ) {
+  // A entrada antes do pedido: o item entra no estoque e o pedido dá a saída.
+  const entradas = await processarEntradas(conta, fim, antesDeChamar, agora)
+  resultado.entradas += entradas.enviadas
+  resultado.falhas += entradas.falhas
+  resultado.adiados += entradas.adiadas
+  if (entradas.interrompida) {
+    resultado.interrompida = entradas.interrompida
+    return
+  }
+
   while (Date.now() < fim) {
     const proximo = await db.pedidoTiny.findFirst({
       where: { conta, envio: 'pendente', proximaTentativaEm: { lte: agora() } },

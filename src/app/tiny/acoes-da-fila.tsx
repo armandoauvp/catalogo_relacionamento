@@ -11,6 +11,7 @@ import {
   fecharExpedicaoDoLote,
   processarAgora,
   reenviar,
+  reenviarEntradaNoEstoque,
   reenviarFalhasDoLote,
   sincronizarAgora,
 } from '@/lib/actions/tiny'
@@ -89,10 +90,10 @@ export function BotoesDaFila() {
             if (!r.ok) setAviso({ texto: r.erro, erro: true })
             else if (r.dados.interrompida) setAviso({ texto: r.dados.interrompida, erro: true })
             else {
-              const { enviados, falhas, adiados, situacoes, contatos } = r.dados
+              const { enviados, falhas, adiados, situacoes, contatos, entradas } = r.dados
               setAviso({
                 texto:
-                  enviados + falhas + adiados + situacoes + contatos === 0
+                  enviados + falhas + adiados + situacoes + contatos + entradas === 0
                     ? 'A fila já estava vazia.'
                     : `${plural(enviados, 'enviado', 'enviados')}, ${plural(falhas, 'falha', 'falhas')}` +
                       (adiados ? `, ${plural(adiados, 'adiado', 'adiados')}` : '') +
@@ -101,6 +102,9 @@ export function BotoesDaFila() {
                         : '') +
                       (contatos
                         ? `, ${plural(contatos, 'contato gravado', 'contatos gravados')}`
+                        : '') +
+                      (entradas
+                        ? `, ${plural(entradas, 'entrada no estoque', 'entradas no estoque')}`
                         : '') +
                       '.',
                 erro: falhas > 0,
@@ -124,10 +128,13 @@ export function BotoesDaFila() {
 export function BotaoReenviar({
   id,
   contato = false,
+  entrada = false,
 }: {
   id: string
   /** Contato na fila de contatos, e não pedido. */
   contato?: boolean
+  /** Entrada no estoque, e não pedido. */
+  entrada?: boolean
 }) {
   const router = useRouter()
   const [enviando, iniciar] = useTransition()
@@ -140,7 +147,11 @@ export function BotaoReenviar({
         disabled={enviando}
         onClick={() =>
           iniciar(async () => {
-            const r = contato ? await reenviarContatoNoTiny(id) : await reenviar(id)
+            const r = contato
+              ? await reenviarContatoNoTiny(id)
+              : entrada
+                ? await reenviarEntradaNoEstoque(id)
+                : await reenviar(id)
             if (!r.ok) setAviso({ texto: r.erro, erro: true })
             router.refresh()
           })

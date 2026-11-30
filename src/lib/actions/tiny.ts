@@ -11,6 +11,7 @@ import { sincronizarRastreios } from '@/lib/rastreio/sincronizar'
 import { clienteProvider, type EnderecoDoCliente } from '@/lib/providers'
 import {
   listarTransportadoras,
+  obterEstoque,
   pesquisarContatos,
   pesquisarProdutos,
   type ProdutoDoTiny,
@@ -28,7 +29,13 @@ import {
 } from '@/lib/tiny/fila'
 import { validarLinha } from '@/lib/tiny/lote'
 import { chaveDoLote, montarPedido, resumoDosItens } from '@/lib/tiny/pedido'
-import { configuracaoTinySchema, loteSchema, pedidoAvulsoSchema } from '@/lib/validators/tiny'
+import {
+  configuracaoTinySchema,
+  entradaNoEstoqueSchema,
+  loteSchema,
+  pedidoAvulsoSchema,
+} from '@/lib/validators/tiny'
+import { gravarReposicao, reabrirEntrada } from '@/lib/tiny/estoque'
 import { comoErro, primeiroErro, type ResultadoDaAction } from './comuns'
 
 /**
@@ -551,6 +558,59 @@ export async function criarPedidoAvulso(
     processarDepois()
     revalidarTiny()
     return { ok: true, dados: pedido }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
+/**
+ * Compra de reposição, sem destinatário: só entra no estoque do Tiny. O
+ * produto é lido lá de novo, para o SKU e o nome não virem do navegador.
+ */
+export async function darEntradaNoEstoque(entrada: unknown): Promise<ResultadoDaAction> {
+  try {
+    const usuario = await autorizarAction('tiny.operar')
+    const validado = entradaNoEstoqueSchema.safeParse(entrada)
+    if (!validado.success) return primeiroErro(validado.error)
+    const dados = validado.data
+    const problema = problemaDaConta(dados.conta)
+    if (problema) return { ok: false, erro: problema }
+
+    const produto = await obterEstoque(dados.conta, dados.tinyProdutoId)
+    if (!produto.codigo) {
+      return { ok: false, erro: 'Este produto não tem SKU no Tiny: cadastre o código lá antes.' }
+    }
+    await gravarReposicao(
+      {
+        conta: dados.conta,
+        tinyProdutoId: dados.tinyProdutoId,
+        sku: produto.codigo,
+        descricao: produto.nome,
+        quantidade: dados.quantidade,
+        precoUnitario: dados.precoUnitario,
+        observacao: dados.observacao || 'Reposição · Catálogo de Presentes',
+      },
+      usuario,
+    )
+    processarDepois()
+    revalidatePath(`/tiny/estoque/${dados.tinyProdutoId}`)
+    revalidarTiny()
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
+/** A entrada parada volta para a fila, depois de conferida no Tiny. */
+export async function reenviarEntradaNoEstoque(id: string): Promise<ResultadoDaAction> {
+  try {
+    const usuario = await autorizarAction('tiny.operar')
+    if (!(await reabrirEntrada(id, usuario))) {
+      return { ok: false, erro: 'Esta entrada não está parada.' }
+    }
+    processarDepois()
+    revalidarTiny()
+    return { ok: true, dados: undefined }
   } catch (e) {
     return comoErro(e)
   }

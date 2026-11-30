@@ -43,6 +43,7 @@ duplique numa tela.
 | Erros do Tiny e novas tentativas | `src/lib/tiny/erros.ts`                   |
 | Planilha do envio em lote        | `src/lib/tiny/lote.ts`                    |
 | Ciclo de vida no Tiny (pauta)    | `src/lib/tiny/ciclo.ts`                   |
+| Entrada no estoque do Tiny       | `src/lib/tiny/estoque.ts`                 |
 | Contas do Tiny (três empresas)   | `src/lib/tiny/contas.ts`                  |
 | Histórico do rastreio (Correios) | `src/lib/rastreio/`                       |
 | Leitura do CSV de clientes       | `src/lib/importacao-clientes.ts`          |
@@ -339,6 +340,11 @@ o Dashboard Logístico em `/logistica`, que todos os perfis leem, e o perfil
   e objeto entregue não é mais consultado. Cada evento novo avisa o consultor
   no sininho (`Notificacao`, `src/lib/rastreio/avisos.ts`), na mesma transação;
   o que pede ação avisa também o Admin de Relacionamento. Ver `docs/15-rastreio.md`.
+- **O "Chegou" lança a entrada no estoque do Tiny**, e o pedido dá a saída
+  (`src/lib/tiny/estoque.ts`, pela fila e antes dos pedidos). Uma entrada por
+  item, única no banco. Sem resposta do Tiny ela para em vez de tentar de
+  novo, para não somar duas vezes. A reposição sem destinatário entra pela
+  tela do produto em `/tiny/estoque`.
 - **Lote não duplica pedido.** A chave é marcador + CPF/CNPJ + SKU
   (`chaveDoLote`), única no banco: reimportar a planilha pula quem já recebeu.
 

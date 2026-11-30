@@ -268,6 +268,29 @@ direto ao saldo no Tiny.
 O estoque do catálogo daqui continua sendo o que decide a rota
 (`Produto.origem`); o do Tiny é consulta.
 
+### Entrada no estoque
+
+Pedido do Murilo, 30/11/2026: o pedido do presente só dava a saída, e o
+produto que chegava ficava negativo no controle de estoque do Tiny. Agora
+esta ferramenta lança a entrada (`produto.atualizar.estoque.php`, tipo `E`
+sempre explícito: sem ele o Tiny faz balanço e substitui o saldo).
+
+- **No "Chegou"** (Expedição, lote da Gestão ou troca de status), cada item
+  ganha uma linha em `entradas_estoque_tiny`, na mesma transação, com SKU,
+  quantidade, o valor congelado como custo e a observação "Chegou ·
+  SOL-...". Uma por item (`solicitacao_item_id` único): chegar de novo depois
+  de uma volta não soma duas vezes. O específico da casa (`doEstoque`) não
+  entra, ele já estava na prateleira.
+- **Reposição sem destinatário**: na tela do produto em `/tiny/estoque`,
+  "Dar entrada" com quantidade, custo e observação. Só soma ao estoque, sem
+  pedido. Pede `tiny.operar`, e o produto é lido de novo no Tiny no servidor.
+- **Pela fila, antes dos pedidos** (`src/lib/tiny/estoque.ts`): o item entra e
+  o pedido dá a saída. Sem resposta do Tiny a entrada **não** tenta de novo
+  sozinha, porque não dá para saber se ela entrou; fica "Parada" com o
+  aviso de conferir no Tiny antes de reenviar. As entradas aparecem na tela do
+  Tiny e na do produto.
+- O que chegou antes desta mudança não é lançado de novo: acerta-se no Tiny.
+
 ## Importação em lote
 
 `/tiny/importar`: planilha .xlsx ou .csv, uma linha por destinatário.

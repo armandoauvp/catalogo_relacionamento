@@ -43,6 +43,7 @@ import { sincronizarDemandaDoPresente } from '@/lib/logistica/ponte'
 import {
   cancelarPresenteNoTiny,
   configuracaoTiny,
+  enfileirarEntradasDaChegada,
   enfileirarPresente,
   processarFila,
 } from '@/lib/tiny/fila'
@@ -674,7 +675,10 @@ async function gravarMudancaDeStatus(
     // movem a fase. Na mesma transação: ou anda tudo, ou nada.
     await sincronizarDemandaDoPresente(tx, solicitacao.id, statusNovo, { registradoPor: usuarioId })
     if (statusNovo === StatusSolicitacao.organizando_envio) {
-      return enfileirarPresente(tx, solicitacao.id, usuarioId)
+      const entrou = ehChegadaDoItem(solicitacao.status, statusNovo)
+        ? await enfileirarEntradasDaChegada(tx, solicitacao.id, usuarioId)
+        : false
+      return (await enfileirarPresente(tx, solicitacao.id, usuarioId)) || entrou
     }
     // Cancelado aqui não pode seguir para despacho no Tiny.
     if (statusNovo === StatusSolicitacao.cancelado) {
@@ -832,6 +836,10 @@ export async function encaminharEmLote(
         let anterior = solicitacao.status
 
         for (const passo of caminho.passos) {
+          if (ehChegadaDoItem(anterior, passo)) {
+            algumParaOTiny =
+              (await enfileirarEntradasDaChegada(tx, solicitacao.id, usuario.id)) || algumParaOTiny
+          }
           await tx.solicitacao.update({ where: { id: solicitacao.id }, data: { status: passo } })
           await tx.solicitacaoHistorico.create({
             data: {

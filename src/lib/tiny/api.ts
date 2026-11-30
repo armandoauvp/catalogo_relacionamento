@@ -150,6 +150,33 @@ export async function listarTransportadoras(conta: ContaTiny): Promise<string[]>
   return [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
+/**
+ * Lança uma entrada no estoque do produto. O tipo vai sempre explícito: sem
+ * ele, o Tiny trata como balanço e substitui o saldo em vez de somar.
+ */
+export async function lancarEntradaNoEstoque(
+  conta: ContaTiny,
+  entrada: {
+    idProduto: string
+    quantidade: number
+    precoUnitario: string | null
+    observacoes: string
+  },
+): Promise<{ id: string; saldo: string }> {
+  const estoque = {
+    idProduto: entrada.idProduto,
+    tipo: 'E',
+    quantidade: String(entrada.quantidade),
+    ...(entrada.precoUnitario ? { precoUnitario: entrada.precoUnitario } : {}),
+    observacoes: entrada.observacoes.slice(0, 100),
+  }
+  const r = await chamar(conta, 'produto.atualizar.estoque.php', {
+    estoque: JSON.stringify({ estoque }),
+  })
+  const [registro] = listaDe(r.registros, 'registro')
+  return { id: texto(registro?.id), saldo: texto(registro?.saldoEstoque) }
+}
+
 // ---------------------------------------------------------------------------
 // Pedidos
 // ---------------------------------------------------------------------------

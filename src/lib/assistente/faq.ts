@@ -391,10 +391,28 @@ export const FAQ: ItemDaFaq[] = [
 
   // --- Logística --------------------------------------------------------------
   {
+    id: 'entrada-de-reposicao',
+    pergunta: 'Chegou uma compra de reposição, sem destinatário. Como dou entrada?',
+    resposta:
+      'Em Tiny → Estoque, busque o produto e abra-o. Em "Dar entrada", informe a quantidade, o custo (opcional) e uma observação: a entrada vai ao estoque do Tiny pela fila, sem criar pedido. Ela aparece logo abaixo, em "Entradas lançadas daqui", e na tela do Tiny. Se parar, confira no Tiny se ela entrou antes de usar Reenviar. O item comprado para um presente não passa por aqui: entra sozinho no "Chegou".',
+    href: '/tiny/estoque',
+    rotuloDoLink: 'Abrir o estoque no Tiny',
+    exige: 'tiny.operar',
+    termos: [
+      'reposicao',
+      'entrada',
+      'estoque',
+      'sem destinatario',
+      'repor',
+      'compra',
+      'saldo negativo',
+    ],
+  },
+  {
     id: 'confirmar-chegada',
     pergunta: 'O item comprado chegou. O que faço?',
     resposta:
-      'Na Expedição, no fim da tela, fica o que está "a caminho": o que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em "Chegou". Item de fora do catálogo precisa estar cadastrado no Tiny: o "Chegou" pede o SKU de lá e confere antes de aceitar, assim como confere o SKU dos itens do catálogo. O pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item de fora do catálogo fica de fora do lote e vai pelo detalhe, que pede o SKU.',
+      'Na Expedição, no fim da tela, fica o que está "a caminho": o que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em "Chegou". Item de fora do catálogo precisa estar cadastrado no Tiny: o "Chegou" pede o SKU de lá e confere antes de aceitar, assim como confere o SKU dos itens do catálogo. O pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny: o item entra no estoque de lá e o pedido dá a saída, os dois lançamentos no controle de estoque. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item de fora do catálogo fica de fora do lote e vai pelo detalhe, que pede o SKU.',
     href: '/expedicao#a-caminho',
     rotuloDoLink: 'Ver o que está a caminho',
     exige: 'expedicao.receberItem',
