@@ -22,6 +22,7 @@ import {
   ShoppingCart,
   Truck,
   Users,
+  Wallet,
   UserSquare,
   Table2,
   Warehouse,
@@ -173,6 +174,14 @@ const ADMINISTRACAO: readonly ItemDeMenu[] = [
     descricao: 'Quem faz o quê e quem está ativo',
     icone: Users,
     acao: 'usuario.gerenciar',
+  },
+  {
+    id: 'gastos',
+    href: '/admin/gastos' as Route,
+    rotulo: 'Gasto por consultor',
+    descricao: 'Acumulado de cada um em qualquer período',
+    icone: Wallet,
+    acao: 'saldo.verTodos',
   },
 ] as const
 

@@ -537,6 +537,25 @@ export const FAQ: ItemDaFaq[] = [
     termos: ['limite', 'teto', 'gasto', 'orcamento', 'saldo', 'estourou'],
   },
   {
+    id: 'gasto-acumulado',
+    pergunta: 'Onde vejo quanto cada consultor gastou no ano, ou desde o início?',
+    resposta:
+      'Em Administração → Gasto por consultor. Escolha o período (desde o início, este ano, este mês, mês passado ou as datas que quiser) e a tabela mostra o total e as solicitações de cada um. O nome abre a Gestão já filtrada, para ver os pedidos e exportar. A conta é a do saldo: todos os status entram, e o teste fica de fora.',
+    href: '/admin/gastos',
+    rotuloDoLink: 'Abrir Gasto por consultor',
+    exige: 'saldo.verTodos',
+    termos: [
+      'gasto',
+      'acumulado',
+      'periodo',
+      'ano',
+      'total',
+      'consultor',
+      'relatorio',
+      'quanto gastou',
+    ],
+  },
+  {
     id: 'produtos',
     pergunta: 'Como cadastro ou corrijo um presente do catálogo?',
     resposta:

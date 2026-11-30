@@ -20,7 +20,7 @@ duplique numa tela.
 | Quem pode o quê                  | `src/lib/permissions.ts`                  |
 | Quem pode entrar pelo SSO        | `src/lib/acesso-sso.ts`                   |
 | Transições, motivos e lote       | `src/lib/status.ts`                       |
-| Gasto do mês e limite            | `src/lib/saldo.ts`                        |
+| Gasto do mês, limite e período   | `src/lib/saldo.ts`                        |
 | Fila de compras do Financeiro    | `src/lib/compras.ts`                      |
 | Correção do pedido pelo Admin    | `src/lib/correcao.ts`                     |
 | Fila da expedição                | `src/lib/expedicao.ts`                    |

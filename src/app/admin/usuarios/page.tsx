@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import type { Route } from 'next'
 import { Perfil } from '@prisma/client'
 import { db } from '@/lib/db'
 import { hrefDoGrupo, hrefSemFiltro, valorDoFiltro } from '@/lib/filtro-por-grupo'
@@ -133,7 +135,19 @@ export default async function AdminUsuariosPage({
         )}
       </div>
 
-      <p className="text-muted-foreground mb-6 text-sm">{explicacao}</p>
+      <p className="text-muted-foreground mb-6 text-sm">
+        {explicacao}
+        {verGasto ? (
+          <>
+            {' '}
+            O acumulado de outros períodos está em{' '}
+            <Link href={'/admin/gastos' as Route} className="text-foreground underline">
+              Gasto por consultor
+            </Link>
+            .
+          </>
+        ) : null}
+      </p>
 
       <FiltrosAtivos filtros={filtrosAtivos} limpar={caminho} />
       <Card className="overflow-hidden" data-tour="lista-usuarios">

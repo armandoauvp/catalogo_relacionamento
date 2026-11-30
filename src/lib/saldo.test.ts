@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { intervaloDoMes } from './datas'
-import { mesAnterior } from './saldo'
+import { atalhosDoGasto, mesAnterior, periodoDoGasto } from './saldo'
 
 /** O mês de uma data no calendário de São Paulo, como "2026-11". */
 const mesLocal = (d: Date) =>
@@ -27,5 +27,42 @@ describe('mês anterior', () => {
     )
     // Um instante antes de novembro começar ainda é outubro, e o anterior é setembro.
     expect(mesLocal(mesAnterior(new Date(inicioDeNovembro.getTime() - 1)))).toBe('2026-09')
+  })
+})
+
+describe('período do gasto por consultor', () => {
+  it('sem datas é desde o início', () => {
+    expect(periodoDoGasto({})).toEqual({
+      de: undefined,
+      ate: undefined,
+      inicio: undefined,
+      fim: undefined,
+    })
+  })
+
+  it('os dias valem inteiros, no calendário de São Paulo', () => {
+    const p = periodoDoGasto({ de: '2026-11-01', ate: '2026-11-30' })
+    expect(p.inicio?.toISOString()).toBe('2026-11-01T03:00:00.000Z')
+    // Um pedido às 22h do dia 30 em São Paulo ainda entra.
+    expect(p.fim! >= new Date('2026-12-01T01:00:00Z')).toBe(true)
+    expect(p.fim! < new Date('2026-12-01T03:00:00Z')).toBe(true)
+  })
+
+  it('data inválida é ignorada, e a final antes da inicial avisa', () => {
+    expect(periodoDoGasto({ de: '2026-02-31' }).inicio).toBeUndefined()
+    const invertido = periodoDoGasto({ de: '2026-11-30', ate: '2026-11-01' })
+    expect(invertido.inicio).toBeUndefined()
+    expect(invertido.aviso).toContain('antes da inicial')
+  })
+
+  it('os atalhos cobrem o mês e o ano locais', () => {
+    // 1º de dezembro, 01h em São Paulo: ainda é dezembro, e o mês passado é novembro.
+    const atalhos = atalhosDoGasto(new Date('2026-12-01T04:00:00Z'))
+    expect(atalhos.map((a) => [a.de, a.ate])).toEqual([
+      [undefined, undefined],
+      ['2026-01-01', '2026-12-31'],
+      ['2026-12-01', '2026-12-31'],
+      ['2026-11-01', '2026-11-30'],
+    ])
   })
 })

@@ -21,3 +21,15 @@ describe('filtro da gestão', () => {
     expect(filtroSolicitacoesSchema.parse({ rota: 'qualquer' }).rota).toBeUndefined()
   })
 })
+
+describe('período da gestão', () => {
+  it('o dia final entra inteiro, no fuso de São Paulo', () => {
+    const f = filtroSolicitacoesSchema.parse({ de: '2026-11-01', ate: '2026-11-30' })
+    expect(f.de?.toISOString()).toBe('2026-11-01T03:00:00.000Z')
+    expect(f.ate?.toISOString()).toBe('2026-12-01T02:59:59.999Z')
+  })
+
+  it('data inválida vira sem filtro, e não erro', () => {
+    expect(filtroSolicitacoesSchema.parse({ de: 'ontem', ate: '' }).de).toBeUndefined()
+  })
+})

@@ -115,7 +115,9 @@ consumo contra o limite.
 isso Usuários mostra, a quem define o limite, o gasto de cada consultor no mês
 contra o limite e o gasto do mês anterior, com o número de quem passou. A
 ferramenta não carrega sobra nem excesso de um mês para o outro: a compensação
-é decisão de quem gerencia.
+é decisão de quem gerencia. O acumulado de qualquer período (desde o início,
+ano, mês ou datas livres) fica em Administração → Gasto por consultor
+(`gastoPorConsultor`, 30/11/2026), pela mesma conta.
 **Se um dia for bloquear:** a checagem entra na criação da solicitação, usando
 `saldoDoMes`.
 

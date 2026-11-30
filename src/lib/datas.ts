@@ -74,6 +74,20 @@ export function formatarISO(data: Date): string {
 }
 
 /**
+ * Meia-noite de São Paulo de um `AAAA-MM-DD` de `<input type="date">`.
+ * Lido como `new Date('AAAA-MM-DD')`, o dia começaria às 21h da véspera
+ * (meia-noite UTC). Data impossível ou vazia volta nula.
+ */
+export function inicioDoDiaLocal(diaIso: string | null | undefined): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(diaIso ?? '')
+  if (!m) return null
+  const [ano, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const conferido = new Date(Date.UTC(ano, mes - 1, dia))
+  if (conferido.getUTCMonth() !== mes - 1 || conferido.getUTCDate() !== dia) return null
+  return instanteLocal(ano, mes, dia)
+}
+
+/**
  * O último instante de um dia do calendário de São Paulo, a partir do
  * `AAAA-MM-DD` de um `<input type="date">`.
  *

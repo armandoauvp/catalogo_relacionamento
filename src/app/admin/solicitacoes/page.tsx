@@ -84,7 +84,8 @@ export default async function AdminSolicitacoesPage({
       // A fila inteira, e não o recorte: é o aviso de que há algo esperando.
       db.solicitacao.count({ where: { status: { in: [...STATUS_PARA_APROVAR] } } }),
       db.solicitacao.aggregate({
-        where: { ...where, status: { notIn: [...STATUS_FORA_DO_SALDO] } },
+        // A mesma conta do saldo: o teste não é presente de verdade.
+        where: { AND: [where, { status: { notIn: [...STATUS_FORA_DO_SALDO] }, teste: false }] },
         _sum: { valorTotal: true },
       }),
       // As pilhas inteiras, como o "Para aprovar": o atalho diz quanto espera ali.
@@ -198,7 +199,7 @@ export default async function AdminSolicitacoesPage({
         <Stat
           rotulo="Valor somado"
           valor={formatarBRL(soma._sum.valorTotal ?? totalDosItens([]))}
-          apoio="Todos os status entram na conta, cancelados e devolvidos inclusive."
+          apoio="Todos os status entram na conta, cancelados e devolvidos inclusive; o teste fica de fora."
         />
         <Stat
           rotulo="Precisando de atenção"

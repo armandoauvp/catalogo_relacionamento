@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { StatusSolicitacao } from '@prisma/client'
 import { STATUS_PARA_APROVAR } from '@/lib/status'
+import { fimDoDiaLocal, inicioDoDiaLocal } from '@/lib/datas'
 
 /**
  * Filtros do painel de gestão.
@@ -8,9 +9,20 @@ import { STATUS_PARA_APROVAR } from '@/lib/status'
  * O mesmo schema alimenta a tabela e a exportação, é o que garante o critério
  * de aceite "a exportação respeita os filtros da tela".
  */
+/**
+ * Dia do `<input type="date">` no calendário de São Paulo. Com `z.coerce.date`
+ * o "Até" virava meia-noite UTC, e o próprio dia final ficava fora do recorte.
+ */
+const diaLocal = (paraInstante: (dia: string) => Date | null) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v ? (paraInstante(v) ?? undefined) : undefined))
+    .catch(undefined)
+
 export const filtroSolicitacoesSchema = z.object({
-  de: z.coerce.date().optional(),
-  ate: z.coerce.date().optional(),
+  de: diaLocal(inicioDoDiaLocal),
+  ate: diaLocal(fimDoDiaLocal),
   consultorId: z.string().optional(),
   clienteId: z.string().optional(),
   produtoId: z.string().optional(),

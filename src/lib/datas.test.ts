@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anoCorrente, fimDoDiaLocal, formatarISO, intervaloDoMes } from './datas'
+import { anoCorrente, fimDoDiaLocal, formatarISO, inicioDoDiaLocal, intervaloDoMes } from './datas'
 
 describe('intervalo do mês', () => {
   it('cobre o mês inteiro no fuso de São Paulo', () => {
@@ -54,5 +54,16 @@ describe('fim do dia local', () => {
     expect(fimDoDiaLocal('')).toBeNull()
     expect(fimDoDiaLocal('2026-02-30')).toBeNull()
     expect(fimDoDiaLocal(undefined)).toBeNull()
+  })
+})
+
+describe('início do dia local', () => {
+  it('é a meia-noite de São Paulo, e não a de Greenwich', () => {
+    expect(inicioDoDiaLocal('2026-11-30')?.toISOString()).toBe('2026-11-30T03:00:00.000Z')
+  })
+
+  it('data impossível ou vazia volta nula', () => {
+    expect(inicioDoDiaLocal('2026-02-30')).toBeNull()
+    expect(inicioDoDiaLocal('')).toBeNull()
   })
 })

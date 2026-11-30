@@ -1,6 +1,6 @@
 import { Prisma, type Perfil } from '@prisma/client'
 import { db } from './db'
-import { intervaloDoMes } from './datas'
+import { fimDoDiaLocal, formatarISO, inicioDoDiaLocal, intervaloDoMes, partesLocais } from './datas'
 import { STATUS_FORA_DO_SALDO } from './status'
 import { ZERO, dinheiro, type Dinheiro } from './money'
 
@@ -144,4 +144,93 @@ export async function saldoDoMesDoTime(referencia: Date = new Date()) {
     inicio,
     fim,
   }
+}
+
+/**
+ * Recorte do "Gasto por consultor": dias do calendário de São Paulo, como o
+ * `<input type="date">` os manda. Sem datas é desde o início, que é a pergunta
+ * da área ("o acumulado de cada consultor"). Data inválida é ignorada, e a
+ * final antes da inicial vira aviso em vez de tabela vazia.
+ */
+export type PeriodoDoGasto = {
+  de?: string
+  ate?: string
+  inicio?: Date
+  fim?: Date
+  aviso?: string
+}
+
+export function periodoDoGasto(params: { de?: string; ate?: string }): PeriodoDoGasto {
+  const inicio = inicioDoDiaLocal(params.de) ?? undefined
+  const fim = fimDoDiaLocal(params.ate) ?? undefined
+  if (inicio && fim && fim < inicio) {
+    return { aviso: 'A data final vem antes da inicial: mostrando desde o início.' }
+  }
+  return {
+    de: inicio ? params.de : undefined,
+    ate: fim ? params.ate : undefined,
+    inicio,
+    fim,
+  }
+}
+
+/** Os atalhos de período da tela, em dias `AAAA-MM-DD` de São Paulo. */
+export function atalhosDoGasto(hoje: Date = new Date()) {
+  const atual = intervaloDoMes(hoje)
+  const anterior = intervaloDoMes(mesAnterior(hoje))
+  const ultimoDia = (fim: Date) => formatarISO(new Date(fim.getTime() - 1))
+  const { ano } = partesLocais(hoje)
+  return [
+    { rotulo: 'Desde o início', de: undefined, ate: undefined },
+    { rotulo: 'Este ano', de: `${ano}-01-01`, ate: `${ano}-12-31` },
+    { rotulo: 'Este mês', de: formatarISO(atual.inicio), ate: ultimoDia(atual.fim) },
+    { rotulo: 'Mês passado', de: formatarISO(anterior.inicio), ate: ultimoDia(anterior.fim) },
+  ] as const
+}
+
+/**
+ * Quanto cada consultor gastou num período, pela mesma regra do saldo do mês:
+ * todos os status, sem o teste. Entra quem gastou no período, ativo ou não, e
+ * todo consultor ativo, com zero quando não pediu nada.
+ */
+export async function gastoPorConsultor(periodo: { inicio?: Date; fim?: Date }) {
+  const data =
+    periodo.inicio || periodo.fim
+      ? {
+          ...(periodo.inicio ? { gte: periodo.inicio } : {}),
+          ...(periodo.fim ? { lte: periodo.fim } : {}),
+        }
+      : undefined
+
+  const agrupado = await db.solicitacao.groupBy({
+    by: ['consultorId'],
+    _sum: { valorTotal: true },
+    _count: { _all: true },
+    where: {
+      ...(data ? { dataSolicitacao: data } : {}),
+      status: { notIn: [...STATUS_FORA_DO_SALDO] },
+      teste: false,
+    },
+  })
+  const usuarios = await db.usuario.findMany({
+    where: {
+      OR: [
+        { id: { in: agrupado.map((g) => g.consultorId) } },
+        { ativo: true, perfil: 'consultor' },
+      ],
+    },
+    select: { id: true, nome: true, perfil: true, ativo: true },
+  })
+
+  const porConsultor = new Map(agrupado.map((g) => [g.consultorId, g]))
+  return usuarios
+    .map((u) => ({
+      usuarioId: u.id,
+      nome: u.nome,
+      perfil: u.perfil as Perfil,
+      ativo: u.ativo,
+      solicitacoes: porConsultor.get(u.id)?._count._all ?? 0,
+      gasto: dinheiro(porConsultor.get(u.id)?._sum.valorTotal ?? ZERO),
+    }))
+    .sort((a, b) => b.gasto.comparedTo(a.gasto) || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
