@@ -44,6 +44,7 @@ function pedido(sobrescritas: Partial<PedidoDeExpedicao> = {}): PedidoDeExpedica
     itens: [{ produto: 'Caneca', quantidade: 2, deCatalogo: true, jaEmEstoque: true }],
     valorTotal: new Prisma.Decimal('100.00'),
     rastreio: null,
+    tinyStatus: null,
     transportadora: null,
     ...sobrescritas,
   }
@@ -134,6 +135,7 @@ describe('pendenciaDoEnvio', () => {
 
   it('com rastreio não há pendência', () => {
     expect(pendenciaDoEnvio(pedido({ rastreio: 'AP1BR' }), null, agora)).toBeNull()
+    expect(pendenciaDoEnvio(pedido({ tinyStatus: 'enviado' }), null, agora)).toBeNull()
   })
 
   it('pedido que não foi ao Tiny aparece como erro', () => {
@@ -170,6 +172,7 @@ describe('o que acabou de ficar pronto', () => {
     expect(chegouAgora(pronto(23), agora)).toBe(true)
     expect(chegouAgora(pronto(25), agora)).toBe(false)
     expect(chegouAgora(pronto(1, 'AA123456789BR'), agora)).toBe(false)
+    expect(chegouAgora({ ...pronto(1), tinyStatus: 'enviado' }, agora)).toBe(false)
   })
 
   it('só o que está na expedição conta como novo', () => {

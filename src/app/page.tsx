@@ -305,7 +305,11 @@ export default async function Home() {
                           ativo={false}
                           rotulo={`status ${ROTULO_STATUS[s.status]}`}
                         >
-                          <StatusBadge status={s.status} />
+                          <StatusBadge
+                            status={s.status}
+                            rastreio={s.rastreio}
+                            tinyStatus={s.tinyStatus}
+                          />
                         </FiltroDoGrupo>
                       </TableCell>
                     </TableRow>

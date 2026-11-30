@@ -74,6 +74,26 @@ export const STATUS_FORA_DO_SALDO: readonly StatusSolicitacao[] = [
   StatusSolicitacao.cancelado,
 ] as const
 
+/** Situações do pedido no Tiny que dizem que o pacote já saiu da AUVP. */
+const SITUACOES_QUE_SAIRAM = ['enviado', 'entregue'] as const
+
+/**
+ * O presente já saiu, embora siga em "Organizando envio" até alguém marcar a
+ * entrega: tem rastreio, ou o Tiny diz "Enviado". Não muda o status; muda o
+ * selo para "Enviado" e tira o pedido da pilha a separar da expedição.
+ */
+export function saiuParaEntrega(s: {
+  status: StatusSolicitacao
+  rastreio?: string | null
+  tinyStatus?: string | null
+}): boolean {
+  if (s.status !== StatusSolicitacao.organizando_envio) return false
+  if (s.rastreio?.trim()) return true
+  return (SITUACOES_QUE_SAIRAM as readonly string[]).includes(s.tinyStatus ?? '')
+}
+
+export const ROTULO_ENVIADO = 'Enviado'
+
 export const ROTULO_STATUS: Record<StatusSolicitacao, string> = {
   pendente: 'Pendente',
   aguardando_aprovacao: 'Aguardando aprovação',

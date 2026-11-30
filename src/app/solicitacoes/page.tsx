@@ -206,7 +206,11 @@ export default async function SolicitacoesPage({
                         {...grupo('status', s.status)}
                         rotulo={`status ${ROTULO_STATUS[s.status]}`}
                       >
-                        <StatusBadge status={s.status} />
+                        <StatusBadge
+                          status={s.status}
+                          rastreio={s.rastreio}
+                          tinyStatus={s.tinyStatus}
+                        />
                       </FiltroDoGrupo>
                       {podeConfirmar && podeConfirmarRecebimento(s.status) ? (
                         <ConfirmarRecebimento solicitacaoId={s.id} compacto />

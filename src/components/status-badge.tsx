@@ -1,6 +1,6 @@
 import type { StatusSolicitacao } from '@prisma/client'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
-import { ROTULO_STATUS } from '@/lib/status'
+import { ROTULO_ENVIADO, ROTULO_STATUS, saiuParaEntrega } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 /**
@@ -39,16 +39,22 @@ const ESTILO: Record<StatusSolicitacao, Estilo> = {
 
 export function StatusBadge({
   status,
+  rastreio,
+  tinyStatus,
   className,
 }: {
   status: StatusSolicitacao
+  /** Com eles, o "Organizando envio" que já saiu aparece como "Enviado". */
+  rastreio?: string | null
+  tinyStatus?: string | null
   className?: string
 }) {
   const estilo = ESTILO[status]
+  const saiu = saiuParaEntrega({ status, rastreio, tinyStatus })
 
   return (
     <Badge variant={estilo.variant} className={cn(estilo.className, className)}>
-      {ROTULO_STATUS[status]}
+      {saiu ? ROTULO_ENVIADO : ROTULO_STATUS[status]}
     </Badge>
   )
 }

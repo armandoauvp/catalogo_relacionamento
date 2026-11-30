@@ -327,7 +327,7 @@ export async function alterarStatus(entrada: unknown): Promise<ResultadoDaAction
 
     const solicitacao = await db.solicitacao.findUnique({
       where: { id: solicitacaoId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, itens: ITENS_DA_CHEGADA },
     })
     if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
 
@@ -337,6 +337,8 @@ export async function alterarStatus(entrada: unknown): Promise<ResultadoDaAction
     if (ehPassoDeCompra(solicitacao.status, statusNovo)) await autorizarAction('compras.operar')
     if (ehChegadaDoItem(solicitacao.status, statusNovo)) {
       await autorizarAction('expedicao.receberItem')
+      const conferencia = await conferirChegada(solicitacao.itens, {})
+      if (!conferencia.ok) return { ok: false, erro: conferencia.erro }
     }
 
     await gravarMudancaDeStatus(usuario.id, solicitacao, statusNovo, motivo)
@@ -376,6 +378,62 @@ export async function marcarEntregue(solicitacaoId: string): Promise<ResultadoDa
   }
 }
 
+type ItemDaChegada = {
+  id: string
+  produtoId: string | null
+  descricaoLivre: string | null
+  skuTiny: string | null
+  produto: { nome: string; skuTiny: string | null } | null
+}
+
+/**
+ * A conferência do "Chegou", a mesma no detalhe e no lote: todo item tem SKU
+ * e, com o Tiny ligado, o SKU existe lá. Sem ela, o pedido andaria e só
+ * pararia horas depois, em "Falhou".
+ */
+async function conferirChegada(
+  itens: readonly ItemDaChegada[],
+  skusInformados: Readonly<Record<string, string | undefined>>,
+) {
+  const chegada = skusDaChegada(
+    itens.map((i) => ({
+      id: i.id,
+      produto: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
+      externo: !i.produtoId,
+      sku: i.produto?.skuTiny?.trim() || i.skuTiny?.trim() || null,
+    })),
+    skusInformados,
+  )
+  if (!chegada.ok) return chegada
+
+  if (tinyLigado(CONTA_PADRAO) && (await configuracaoTiny()).enviarPresentes) {
+    const problemas: string[] = []
+    try {
+      for (const { sku } of chegada.skus) {
+        const conferencia = conferirSku(sku, await pesquisarProdutos(CONTA_PADRAO, sku))
+        if (!conferencia.ok) problemas.push(conferencia.erro)
+      }
+    } catch {
+      return {
+        ok: false as const,
+        erro: 'O Tiny não respondeu para conferir o SKU. Tente de novo.',
+      }
+    }
+    if (problemas.length) return { ok: false as const, erro: problemas.join(' ') }
+  }
+  return chegada
+}
+
+const ITENS_DA_CHEGADA = {
+  select: {
+    id: true,
+    produtoId: true,
+    descricaoLivre: true,
+    skuTiny: true,
+    produto: { select: { nome: true, skuTiny: true } },
+  },
+} as const
+
 /**
  * O item comprado chegou à Logística: vai para a expedição e vira pedido no Tiny.
  *
@@ -396,15 +454,7 @@ export async function confirmarChegada(
       select: {
         id: true,
         status: true,
-        itens: {
-          select: {
-            id: true,
-            produtoId: true,
-            descricaoLivre: true,
-            skuTiny: true,
-            produto: { select: { nome: true, skuTiny: true } },
-          },
-        },
+        itens: ITENS_DA_CHEGADA,
       },
     })
     if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
@@ -413,31 +463,8 @@ export async function confirmarChegada(
       return { ok: false, erro: 'Só dá para confirmar a chegada de um pedido em "Comprado".' }
     }
 
-    const chegada = skusDaChegada(
-      solicitacao.itens.map((i) => ({
-        id: i.id,
-        produto: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
-        externo: !i.produtoId,
-        sku: i.produto?.skuTiny?.trim() || i.skuTiny?.trim() || null,
-      })),
-      skusInformados,
-    )
+    const chegada = await conferirChegada(solicitacao.itens, skusInformados)
     if (!chegada.ok) return { ok: false, erro: chegada.erro }
-
-    // Confere no Tiny na hora, e não só na fila: quem está com o pacote na mão
-    // fica sabendo agora que falta o cadastro, e não horas depois, em "Falhou".
-    if (tinyLigado(CONTA_PADRAO) && (await configuracaoTiny()).enviarPresentes) {
-      const problemas: string[] = []
-      try {
-        for (const { sku } of chegada.skus) {
-          const conferencia = conferirSku(sku, await pesquisarProdutos(CONTA_PADRAO, sku))
-          if (!conferencia.ok) problemas.push(conferencia.erro)
-        }
-      } catch {
-        return { ok: false, erro: 'O Tiny não respondeu para conferir o SKU. Tente de novo.' }
-      }
-      if (problemas.length) return { ok: false, erro: problemas.join(' ') }
-    }
 
     // Guardado antes da mudança de status: se ela falhar, o SKU conferido fica
     // e a próxima tentativa não pede de novo.
@@ -738,10 +765,18 @@ export async function encaminharEmLote(
         status: true,
         itens: {
           select: {
-            produtoId: true,
+            ...ITENS_DA_CHEGADA.select,
             quantidade: true,
             doEstoque: true,
-            produto: { select: { origem: true, controlaEstoque: true, estoque: true } },
+            produto: {
+              select: {
+                nome: true,
+                skuTiny: true,
+                origem: true,
+                controlaEstoque: true,
+                estoque: true,
+              },
+            },
           },
         },
       },
@@ -772,17 +807,23 @@ export async function encaminharEmLote(
         continue
       }
 
-      if (
-        !recebeItem &&
-        caminho.passos.some((passo, i) =>
-          ehChegadaDoItem(caminho.passos[i - 1] ?? solicitacao.status, passo),
-        )
-      ) {
+      const chegada = caminho.passos.some((passo, i) =>
+        ehChegadaDoItem(caminho.passos[i - 1] ?? solicitacao.status, passo),
+      )
+      if (chegada && !recebeItem) {
         resumo.ignoradas.push({
           codigo: solicitacao.codigo,
           motivo: 'Confirmar que o item chegou é da Logística.',
         })
         continue
+      }
+      // O SKU do item de fora do catálogo é digitado um a um: esse fica para o detalhe.
+      if (chegada) {
+        const conferencia = await conferirChegada(solicitacao.itens, {})
+        if (!conferencia.ok) {
+          resumo.ignoradas.push({ codigo: solicitacao.codigo, motivo: conferencia.erro })
+          continue
+        }
       }
 
       // Uma transação por solicitação: um pedido que não pode andar não desfaz

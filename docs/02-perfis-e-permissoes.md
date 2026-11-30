@@ -66,7 +66,9 @@ confere contra o perfil gravado, e a consulta da tela nem traz os demais.
 Marcar como comprado pede `compras.operar` (`ehPassoDeCompra`), do Financeiro e
 do Admin geral. Confirmar que o item comprado **chegou** pede
 `expedicao.receberItem` (`ehChegadaDoItem`), de quem recebe o pacote: Logística,
-Admin de Logística e Admin geral. Comprado não é chegado, e a Logística só
+Admin de Logística, Admin geral e, desde 30/11/2026, o Admin de Relacionamento,
+que guarda presente em estoque próprio e dá entrada nele, também em lote pela
+gestão. O "Chegou" confere o SKU no Tiny no detalhe, no lote e na troca de status. Comprado não é chegado, e a Logística só
 processa o que está com ela; é nesse passo, e não na compra, que o presente vai
 para a expedição e para o Tiny (`confirmarChegada`). O Admin de Relacionamento
 continua podendo aprovar, cancelar e registrar problema.

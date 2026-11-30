@@ -5,7 +5,7 @@ import { formatarCep } from './cep'
 import { formatarData } from './datas'
 import { totalDosItens, type Dinheiro } from './money'
 import { ROTULO_MOTIVO } from './validators/solicitacao'
-import { precisaDeCompra } from './status'
+import { precisaDeCompra, saiuParaEntrega } from './status'
 import type { ColunaExport } from './export/linhas'
 import { previaDaCarta, textoDaCarta, type PreviaDaCarta } from './carta'
 
@@ -69,6 +69,8 @@ export type PedidoDeExpedicao = {
   /** Fase 2: preenchidos quando o pedido for criado no ERP. */
   rastreio: string | null
   transportadora: string | null
+  /** Situação do pedido no Tiny: "enviado" diz que saiu, mesmo sem rastreio. */
+  tinyStatus: string | null
   /** Quando entrou em "organizando envio": a base do "sem rastreio há N dias". */
   naExpedicaoDesde: Date
   /** Marcada pelo Admin: fica fora do saldo e aparece com o selo. */
@@ -86,11 +88,13 @@ const DIAS_PARA_COBRAR_RASTREIO = 2
  * com ele, não há pendência.
  */
 export function pendenciaDoEnvio(
-  pedido: Pick<PedidoDeExpedicao, 'status' | 'rastreio' | 'naExpedicaoDesde'>,
+  pedido: Pick<PedidoDeExpedicao, 'status' | 'rastreio' | 'naExpedicaoDesde'> & {
+    tinyStatus?: string | null
+  },
   tiny: { envio: string; situacao: string | null } | null,
   agora: Date = new Date(),
 ): PendenciaDoEnvio | null {
-  if (pedido.status !== StatusSolicitacao.organizando_envio || pedido.rastreio) return null
+  if (pedido.status !== StatusSolicitacao.organizando_envio || saiuParaEntrega(pedido)) return null
   if (tiny?.envio === 'falhou') {
     return { texto: 'Não foi ao Tiny: corrija e reenvie na tela do Tiny.', tom: 'error' }
   }
@@ -114,10 +118,12 @@ const HORAS_DE_NOVO = 24
  * acabou de chegar.
  */
 export function chegouAgora(
-  pedido: Pick<PedidoDeExpedicao, 'status' | 'rastreio' | 'naExpedicaoDesde'>,
+  pedido: Pick<PedidoDeExpedicao, 'status' | 'rastreio' | 'naExpedicaoDesde'> & {
+    tinyStatus?: string | null
+  },
   agora: Date = new Date(),
 ): boolean {
-  if (pedido.status !== StatusSolicitacao.organizando_envio || pedido.rastreio) return false
+  if (pedido.status !== StatusSolicitacao.organizando_envio || saiuParaEntrega(pedido)) return false
   return agora.getTime() - pedido.naExpedicaoDesde.getTime() < HORAS_DE_NOVO * 3_600_000
 }
 
@@ -244,7 +250,12 @@ export async function pedidosACaminho(): Promise<PedidoACaminho[]> {
 export async function avisosDaExpedicao(): Promise<{ prontos: number; aCaminho: number }> {
   const [prontos, aCaminho] = await Promise.all([
     db.solicitacao.count({
-      where: { status: StatusSolicitacao.organizando_envio, rastreio: null },
+      // A mesma conta de `saiuParaEntrega`: sem rastreio e sem "Enviado" no Tiny.
+      where: {
+        status: StatusSolicitacao.organizando_envio,
+        rastreio: null,
+        OR: [{ tinyStatus: null }, { tinyStatus: { notIn: ['enviado', 'entregue'] } }],
+      },
     }),
     db.solicitacao.count({ where: { status: StatusSolicitacao.comprado } }),
   ])
@@ -355,6 +366,7 @@ export async function filaDeExpedicao(
 
     rastreio: s.rastreio,
     transportadora: s.transportadora,
+    tinyStatus: s.tinyStatus,
     naExpedicaoDesde: s.historico[0]?.criadoEm ?? s.dataSolicitacao,
     teste: s.teste,
   }))

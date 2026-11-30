@@ -73,7 +73,13 @@ export default async function MinhaSolicitacaoPage({
       <CabecalhoDaPagina
         sobrancelha={`${formatarData(solicitacao.dataSolicitacao)} · para ${solicitacao.cliente.nome}`}
         titulo={solicitacao.codigo}
-        acoes={<StatusBadge status={solicitacao.status} />}
+        acoes={
+          <StatusBadge
+            status={solicitacao.status}
+            rastreio={solicitacao.rastreio}
+            tinyStatus={solicitacao.tinyStatus}
+          />
+        }
       />
 
       {/* "Pendente" sozinho não diz nada a quem pediu: esta frase é a resposta

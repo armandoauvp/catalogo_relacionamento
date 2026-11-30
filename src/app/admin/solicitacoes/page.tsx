@@ -167,6 +167,7 @@ export default async function AdminSolicitacoesPage({
         ? precisaDeCompra(s.itens)
         : null,
     rastreio: s.rastreio,
+    tinyStatus: s.tinyStatus,
   }))
 
   return (
@@ -339,6 +340,7 @@ export default async function AdminSolicitacoesPage({
           <TabelaDaGestao
             linhas={linhas}
             podeEncaminhar={pode(usuario.perfil, 'solicitacao.alterarStatus')}
+            podeReceber={pode(usuario.perfil, 'expedicao.receberItem')}
             filtroDaUrl={params}
           />
         </>

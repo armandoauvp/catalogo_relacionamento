@@ -14,7 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 import { formatarBRL } from '@/lib/money'
 import { formatarData } from '@/lib/datas'
-import { ROTULO_STATUS } from '@/lib/status'
+import { ROTULO_STATUS, saiuParaEntrega } from '@/lib/status'
 import type { Route } from 'next'
 import { LinkDeFiltro } from '@/components/filtro-sem-piscar'
 import { FiltroDoGrupo, FiltrosAtivos, type FiltroAtivo } from '@/components/filtro-por-grupo'
@@ -124,7 +124,7 @@ export default async function ExpedicaoPage({
     pedidosACaminho(),
   ])
   const agora = new Date()
-  const aSeparar = pedidos.filter((p) => p.status !== 'entregue')
+  const aSeparar = pedidos.filter((p) => p.status !== 'entregue' && !saiuParaEntrega(p))
   const pecas = pecasASeparar(aSeparar)
   const novos = aSeparar.filter((p) => chegouAgora(p, agora)).length
 
@@ -301,7 +301,11 @@ export default async function ExpedicaoPage({
                     {...grupo('status', pedido.status)}
                     rotulo={`status ${ROTULO_STATUS[pedido.status]}`}
                   >
-                    <StatusBadge status={pedido.status} />
+                    <StatusBadge
+                      status={pedido.status}
+                      rastreio={pedido.rastreio}
+                      tinyStatus={pedido.tinyStatus}
+                    />
                   </FiltroDoGrupo>
                   <NoTiny tiny={noTiny.get(pedido.id)} operaTiny={operaTiny} />
                   <Pendencia pendencia={pendenciaDoEnvio(pedido, tiny(pedido.id))} />

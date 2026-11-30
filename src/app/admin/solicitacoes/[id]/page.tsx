@@ -93,7 +93,11 @@ export default async function DetalheSolicitacaoPage({
         acoes={
           <>
             {solicitacao.teste ? <Badge variant="warning">teste</Badge> : null}
-            <StatusBadge status={solicitacao.status} />
+            <StatusBadge
+              status={solicitacao.status}
+              rastreio={solicitacao.rastreio}
+              tinyStatus={solicitacao.tinyStatus}
+            />
             {podeCorrigir ? (
               <Button asChild variant="outline" size="sm" data-tour="corrigir">
                 <Link href={`/admin/solicitacoes/${solicitacao.id}/corrigir`}>

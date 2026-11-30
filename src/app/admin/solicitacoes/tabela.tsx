@@ -53,6 +53,7 @@ export type LinhaDaGestao = {
   /** Nulo quando a solicitação já passou do ponto em que a rota importa. */
   precisaDeCompra: boolean | null
   rastreio: string | null
+  tinyStatus: string | null
 }
 
 /** Status em que o encaminhamento em lote faz sentido. */
@@ -64,10 +65,13 @@ const ENCAMINHAVEIS: readonly StatusSolicitacao[] = [
 export function TabelaDaGestao({
   linhas,
   podeEncaminhar,
+  podeReceber,
   filtroDaUrl,
 }: {
   linhas: LinhaDaGestao[]
   podeEncaminhar: boolean
+  /** Dá o "Chegou" em lote nos comprados (`expedicao.receberItem`). */
+  podeReceber: boolean
   /** A query da tela, para os grupos da linha virarem filtro. */
   filtroDaUrl: ParametrosDaUrl
 }) {
@@ -82,7 +86,12 @@ export function TabelaDaGestao({
   const [erro, setErro] = useState<string | null>(null)
   const [resumo, setResumo] = useState<ResumoDoLote | null>(null)
 
-  const encaminhaveis = linhas.filter((l) => ENCAMINHAVEIS.includes(l.status))
+  const ehEncaminhavel = (status: StatusSolicitacao) =>
+    ENCAMINHAVEIS.includes(status) || (podeReceber && status === StatusSolicitacao.comprado)
+  const encaminhaveis = linhas.filter((l) => ehEncaminhavel(l.status))
+  const soChegadas =
+    selecionadas.size > 0 &&
+    linhas.every((l) => !selecionadas.has(l.id) || l.status === StatusSolicitacao.comprado)
   const todasMarcadas =
     encaminhaveis.length > 0 && encaminhaveis.every((l) => selecionadas.has(l.id))
 
@@ -112,6 +121,8 @@ export function TabelaDaGestao({
       {podeEncaminhar ? (
         <BarraDeLote
           quantidade={selecionadas.size}
+          soChegadas={soChegadas}
+          podeReceber={podeReceber}
           enviando={enviando}
           encaminhar={encaminhar}
           limpar={() => setSelecionadas(new Set())}
@@ -161,7 +172,7 @@ export function TabelaDaGestao({
           </TableHeader>
           <TableBody>
             {linhas.map((l) => {
-              const selecionavel = podeEncaminhar && ENCAMINHAVEIS.includes(l.status)
+              const selecionavel = podeEncaminhar && ehEncaminhavel(l.status)
               const marcada = selecionadas.has(l.id)
 
               return (
@@ -250,7 +261,11 @@ export function TabelaDaGestao({
                       {...grupo('status', l.status)}
                       rotulo={`status ${ROTULO_STATUS[l.status]}`}
                     >
-                      <StatusBadge status={l.status} />
+                      <StatusBadge
+                        status={l.status}
+                        rastreio={l.rastreio}
+                        tinyStatus={l.tinyStatus}
+                      />
                     </FiltroDoGrupo>
                     {l.rastreio ? (
                       <span className="text-muted-foreground mt-0.5 block text-xs tabular-nums">
@@ -277,11 +292,16 @@ export function TabelaDaGestao({
  */
 function BarraDeLote({
   quantidade,
+  soChegadas,
+  podeReceber,
   enviando,
   encaminhar,
   limpar,
 }: {
   quantidade: number
+  /** Tudo o que está marcado é comprado: o único passo é o "Chegou". */
+  soChegadas: boolean
+  podeReceber: boolean
   enviando: boolean
   encaminhar: (destino: Encaminhamento) => void
   limpar: () => void
@@ -297,7 +317,9 @@ function BarraDeLote({
     >
       {vazia ? (
         <p className="text-muted-foreground text-sm">
-          Marque as solicitações pendentes para aprovar e encaminhar em lote.
+          {podeReceber
+            ? 'Marque as pendentes para aprovar e encaminhar, ou as compradas para dar o "Chegou", em lote.'
+            : 'Marque as solicitações pendentes para aprovar e encaminhar em lote.'}
         </p>
       ) : (
         <>
@@ -306,32 +328,49 @@ function BarraDeLote({
           </p>
 
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <Button size="sm" disabled={enviando} onClick={() => encaminhar('automatico')}>
-              {enviando ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
-              ) : (
-                <Check aria-hidden="true" />
-              )}
-              Aprovar e encaminhar
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={enviando}
-              onClick={() => encaminhar(StatusSolicitacao.aguardando_compra)}
-            >
-              <ShoppingCart aria-hidden="true" />
-              Mandar comprar
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={enviando}
-              onClick={() => encaminhar(StatusSolicitacao.organizando_envio)}
-            >
-              <PackageCheck aria-hidden="true" />
-              Liberar para envio
-            </Button>
+            {soChegadas ? (
+              <Button
+                size="sm"
+                disabled={enviando}
+                onClick={() => encaminhar(StatusSolicitacao.organizando_envio)}
+              >
+                {enviando ? (
+                  <Loader2 className="animate-spin" aria-hidden="true" />
+                ) : (
+                  <PackageCheck aria-hidden="true" />
+                )}
+                Chegou
+              </Button>
+            ) : (
+              <>
+                <Button size="sm" disabled={enviando} onClick={() => encaminhar('automatico')}>
+                  {enviando ? (
+                    <Loader2 className="animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Check aria-hidden="true" />
+                  )}
+                  Aprovar e encaminhar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={enviando}
+                  onClick={() => encaminhar(StatusSolicitacao.aguardando_compra)}
+                >
+                  <ShoppingCart aria-hidden="true" />
+                  Mandar comprar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={enviando}
+                  onClick={() => encaminhar(StatusSolicitacao.organizando_envio)}
+                >
+                  <PackageCheck aria-hidden="true" />
+                  Liberar para envio
+                </Button>
+              </>
+            )}
             <Button size="sm" variant="ghost" disabled={enviando} onClick={limpar}>
               Limpar
             </Button>

@@ -187,6 +187,12 @@ formulário vira o caminho manual de exceção, nada muda nas telas de leitura.
 tela `/expedicao` monta a partir dele a lista que hoje é uma planilha feita à
 mão: ver [`src/lib/expedicao.ts`](../src/lib/expedicao.ts).
 
+Não existe status "Enviado": o presente fica em "Organizando envio" até alguém
+marcar a entrega. Quando ele sai, com rastreio ou com o Tiny dizendo
+"Enviado", o selo mostra **Enviado** e o pedido sai da pilha a separar da
+expedição (`saiuParaEntrega`, em `src/lib/status.ts`). É leitura, não
+transição: o status gravado continua o mesmo (pedido do Murilo, 30/11/2026).
+
 A expedição não é um perfil novo: ela trabalha fora desta ferramenta, e quem
 abre a tela é Admin ou Financeiro (`expedicao.verFila`). A carta que acompanha
 o presente continua sendo escrita fora do sistema, por decisão da área.

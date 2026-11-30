@@ -170,7 +170,8 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'compras.operar': false,
     'expedicao.verFila': true,
     'expedicao.registrarRastreio': false,
-    'expedicao.receberItem': false,
+    // A área guarda presente em estoque próprio e dá entrada nele (Lilian, 30/11/2026).
+    'expedicao.receberItem': true,
     'solicitacao.criar': true,
     'solicitacao.verProprias': true,
     'solicitacao.verTodas': true,

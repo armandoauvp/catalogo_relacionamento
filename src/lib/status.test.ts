@@ -20,6 +20,7 @@ import {
   transicaoPermitida,
   transicoesPermitidas,
   validarMudancaDeStatus,
+  saiuParaEntrega,
 } from './status'
 
 describe('fluxo linear', () => {
@@ -535,5 +536,25 @@ describe('confirmar o recebimento', () => {
     for (const status of outros) {
       expect(podeConfirmarRecebimento(status), status).toBe(false)
     }
+  })
+})
+
+describe('enviado sem mudar o status', () => {
+  const envio = StatusSolicitacao.organizando_envio
+
+  it('saiu com rastreio ou com o Tiny em "Enviado"', () => {
+    expect(saiuParaEntrega({ status: envio, rastreio: 'AA123456789BR' })).toBe(true)
+    expect(saiuParaEntrega({ status: envio, tinyStatus: 'enviado' })).toBe(true)
+    expect(saiuParaEntrega({ status: envio, tinyStatus: 'entregue' })).toBe(true)
+  })
+
+  it('não saiu enquanto o Tiny ainda prepara, nem fora da expedição', () => {
+    expect(saiuParaEntrega({ status: envio, rastreio: null, tinyStatus: 'pronto_envio' })).toBe(
+      false,
+    )
+    expect(saiuParaEntrega({ status: envio, rastreio: '  ', tinyStatus: null })).toBe(false)
+    expect(saiuParaEntrega({ status: StatusSolicitacao.entregue, tinyStatus: 'enviado' })).toBe(
+      false,
+    )
   })
 })

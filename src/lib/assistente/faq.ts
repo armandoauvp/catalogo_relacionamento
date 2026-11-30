@@ -177,7 +177,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'acompanhar-solicitacao',
     pergunta: 'Como acompanho o presente que pedi?',
     resposta:
-      'Em "Minhas solicitações", abra o pedido: o status, o histórico e o rastreio ficam lá, com uma frase dizendo o que acontece agora. Os status são Pendente, Aguardando compra, Comprado, Organizando envio e Entregue.',
+      'Em "Minhas solicitações", abra o pedido: o status, o histórico e o rastreio ficam lá, com uma frase dizendo o que acontece agora. Os status são Pendente, Aguardando compra, Comprado, Organizando envio e Entregue. Quando o pacote sai, com rastreio ou com o Tiny dizendo "Enviado", o selo mostra "Enviado" até a entrega ser marcada.',
     href: '/solicitacoes',
     rotuloDoLink: 'Minhas solicitações',
     exige: 'solicitacao.verProprias',
@@ -394,7 +394,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'confirmar-chegada',
     pergunta: 'O item comprado chegou. O que faço?',
     resposta:
-      'Na Expedição, no fim da tela, fica o que está "a caminho": o que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em "Chegou". Item de fora do catálogo precisa estar cadastrado no Tiny: o "Chegou" pede o SKU de lá e confere antes de aceitar, assim como confere o SKU dos itens do catálogo. O pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny. O número no item "Expedição" do menu mostra quantos estão prontos.',
+      'Na Expedição, no fim da tela, fica o que está "a caminho": o que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em "Chegou". Item de fora do catálogo precisa estar cadastrado no Tiny: o "Chegou" pede o SKU de lá e confere antes de aceitar, assim como confere o SKU dos itens do catálogo. O pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item de fora do catálogo fica de fora do lote e vai pelo detalhe, que pede o SKU.',
     href: '/expedicao#a-caminho',
     rotuloDoLink: 'Ver o que está a caminho',
     exige: 'expedicao.receberItem',
