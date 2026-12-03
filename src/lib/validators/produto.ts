@@ -32,13 +32,20 @@ export const produtoSchema = z
     /** O que este presente satisfaz quando entra junto de um kit. */
     serveComoAcompanhamento: rotuloOpcional,
     ativo: z.boolean().default(true),
-    // Obrigatório desde a pauta de 22/10/2026: sem SKU o pedido no Tiny não
-    // liga o item ao estoque, e o presente fica parado na fila.
+    // Vazio é presente sob encomenda que nunca foi comprado: o SKU nasce no
+    // primeiro "Chegou", e não antes (Murilo, 03/12/2026).
     skuTiny: z
-      .string({ message: 'Informe o SKU do produto no Tiny.' })
+      .string()
       .trim()
-      .min(1, 'Informe o SKU do produto no Tiny.')
-      .max(60, 'SKU com mais de 60 caracteres.'),
+      .max(60, 'SKU com mais de 60 caracteres.')
+      .nullish()
+      .transform((v) => v || null),
+  })
+  // O de estoque vai direto ao envio na aprovação, sem "Chegou" para pedir o
+  // SKU: sem ele, o pedido pararia na fila do Tiny.
+  .refine((d) => d.origem !== OrigemProduto.estoque_interno || d.skuTiny !== null, {
+    message: 'Presente em estoque precisa do SKU no Tiny.',
+    path: ['skuTiny'],
   })
   .refine((d) => !d.controlaEstoque || d.estoque !== null, {
     message: 'Produto que controla estoque precisa da quantidade em estoque.',

@@ -75,9 +75,15 @@ contato guarda a conta (`conta`, enum `ContaTiny`).
 
 3. **SKUs.** Em Administração → Produtos, preencha **SKU no Tiny** de cada
    presente, um por um ou de uma vez em **SKUs por planilha**
-   (`/admin/catalogo/skus`). É obrigatório (pauta de 22/10/2026, responsável:
-   Murilo): o cartão "Sem SKU no Tiny" conta o que falta e "Mostrar só estes"
-   filtra. O código precisa existir no Tiny **antes**: o cadastro e a planilha
+   (`/admin/catalogo/skus`). É obrigatório no presente em estoque (pauta de
+   22/10/2026, responsável: Murilo), que vai ao Tiny direto da aprovação. O
+   presente sob encomenda que nunca foi comprado pode ficar sem, para não
+   criar no Tiny produto que não existe (Murilo, 03/12/2026): o primeiro
+   "Chegou" pede o SKU, confere no Tiny e grava no presente, e os pedidos
+   seguintes já vão com ele. No catálogo ele aparece com o selo "sem SKU:
+   ganha no 1º Chegou"; o selo amarelo "sem SKU no Tiny" fica para o que
+   falta de verdade. O cartão "Sem SKU no Tiny" conta os dois e "Mostrar só
+   estes" filtra. O código precisa existir no Tiny **antes**: o cadastro e a planilha
    o procuram lá e recusam código inexistente ou de produto-pai de variações,
    que o Tiny não vende (regra em `src/lib/tiny/skus.ts`).
    Presente com produto sem SKU **não vai**: fica em Falhou com o aviso de

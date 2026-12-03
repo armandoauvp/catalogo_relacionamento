@@ -200,8 +200,8 @@ describe('skusDaChegada', () => {
     expect(skusDaChegada([catalogo, externo], { e: ' LUM-01 ' })).toEqual({
       ok: true,
       skus: [
-        { itemId: 'c', sku: 'AUVP-BEBIDAS-VINHO', externo: false },
-        { itemId: 'e', sku: 'LUM-01', externo: true },
+        { itemId: 'c', sku: 'AUVP-BEBIDAS-VINHO', externo: false, informado: false },
+        { itemId: 'e', sku: 'LUM-01', externo: true, informado: true },
       ],
     })
   })
@@ -216,9 +216,17 @@ describe('skusDaChegada', () => {
     expect(skusDaChegada([{ ...externo, sku: 'LUM-01' }], {}).ok).toBe(true)
   })
 
-  it('produto do catálogo sem SKU também segura a chegada', () => {
+  it('presente novo, sem SKU no catálogo, pede o SKU na chegada', () => {
     const r = skusDaChegada([{ ...catalogo, sku: null }], {})
-    expect(!r.ok && r.erro).toContain('Administração → Produtos')
+    expect(!r.ok && r.erro).toContain('Vinho Alma Negra')
+  })
+
+  it('o SKU informado do presente novo volta marcado para gravar no catálogo', () => {
+    const r = skusDaChegada([{ ...catalogo, sku: null }], { c: ' CONS-0099 ' })
+    expect(r).toEqual({
+      ok: true,
+      skus: [{ itemId: 'c', sku: 'CONS-0099', externo: false, informado: true }],
+    })
   })
 
   it('o SKU digitado não vale para item do catálogo', () => {

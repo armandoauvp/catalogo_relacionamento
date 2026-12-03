@@ -45,7 +45,7 @@ export function entradasDaChegada(
 ): Prisma.EntradaEstoqueTinyCreateManyInput[] {
   const observacao = observacaoDaChegada(solicitacao.codigo, solicitacao.teste)
   return itens.flatMap((item) => {
-    const sku = (item.produto?.skuTiny ?? item.skuTiny)?.trim()
+    const sku = item.produto?.skuTiny?.trim() || item.skuTiny?.trim()
     if (item.doEstoque || !sku || item.quantidade <= 0) return []
     return [
       {

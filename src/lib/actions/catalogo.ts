@@ -75,7 +75,9 @@ export async function salvarProduto(dados: FormData): Promise<ResultadoDaAction<
       ? await db.produto.findUnique({ where: { id }, select: { skuTiny: true, urlCompra: true } })
       : null
     let nomeNoTiny: { nomeNoTiny: string | null } | null = null
-    if (validado.data.skuTiny !== anterior?.skuTiny) {
+    if (!validado.data.skuTiny) {
+      nomeNoTiny = { nomeNoTiny: null }
+    } else if (validado.data.skuTiny !== anterior?.skuTiny) {
       const conferencia = await conferirNoTiny(validado.data.skuTiny)
       if (!conferencia.ok) return { ok: false, erro: conferencia.erro, campo: 'skuTiny' }
       nomeNoTiny = { nomeNoTiny: conferencia.nomeNoTiny || null }

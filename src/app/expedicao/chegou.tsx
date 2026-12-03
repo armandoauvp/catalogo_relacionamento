@@ -9,14 +9,15 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { confirmarChegada } from '@/lib/actions/solicitacoes'
 import type { ItemNaChegada } from '@/lib/expedicao'
+import { pedeSkuNaChegada } from '@/lib/status'
 
 /**
  * "Chegou": a Logística confirma que o item comprado está com ela, conferido
  * e cadastrado no Tiny.
  *
- * É a entrada no estoque, como a Lobby fazia: o item de fora do catálogo só
- * passa a existir para a Logística depois de cadastrado lá, e o SKU é pedido
- * aqui. Pede confirmação porque é aqui que o pedido vai para o Tiny, e daí não
+ * É a entrada no estoque, como a Lobby fazia: o item de fora do catálogo e o
+ * presente novo, ainda sem SKU, só passam a existir para a Logística depois de
+ * cadastrados lá, e o SKU é pedido aqui. Pede confirmação porque é aqui que o pedido vai para o Tiny, e daí não
  * volta pela lista de status.
  */
 export function Chegou({
@@ -32,9 +33,9 @@ export function Chegou({
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, iniciar] = useTransition()
-  const externos = itens.filter((i) => i.externo)
+  const semSku = itens.filter(pedeSkuNaChegada)
   const [skus, setSkus] = useState<Record<string, string>>(() =>
-    Object.fromEntries(externos.map((i) => [i.id, i.sku ?? ''])),
+    Object.fromEntries(semSku.map((i) => [i.id, i.sku ?? ''])),
   )
 
   function confirmar() {
@@ -65,13 +66,14 @@ export function Chegou({
             Tiny. Confirme só com o item na mão, conferido.
           </p>
 
-          {externos.length ? (
+          {semSku.length ? (
             <div className="mt-4 space-y-3">
               <p className="text-sm leading-relaxed">
-                {externos.length === 1 ? 'Este item é' : 'Estes itens são'} de fora do catálogo.
-                Cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá:
+                {semSku.length === 1 ? 'Este item chega' : 'Estes itens chegam'} pela primeira vez.
+                Cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá. O presente do
+                catálogo guarda o SKU e não pede mais:
               </p>
-              {externos.map((item) => (
+              {semSku.map((item) => (
                 <div key={item.id} className="space-y-1.5">
                   <Label htmlFor={`sku-${item.id}`}>
                     {item.quantidade}× {item.produto}

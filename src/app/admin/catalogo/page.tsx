@@ -24,6 +24,7 @@ import {
   produtosDoFiltro,
   ROTULO_DA_ORIGEM,
   temSku,
+  skuNaChegada,
   esgotadoNaLoja,
   voltouNaLoja,
 } from '@/lib/filtro-de-produtos'
@@ -235,10 +236,10 @@ export default async function AdminCatalogoPage({
                           </Link>
                         ) : p.ativo ? (
                           <FiltroDoGrupo {...grupo('sku', 'falta')} rotulo="produtos sem SKU">
-                            <Badge variant="warning">sem SKU no Tiny</Badge>
+                            <SeloSemSku produto={p} />
                           </FiltroDoGrupo>
                         ) : (
-                          <Badge variant="warning">sem SKU no Tiny</Badge>
+                          <SeloSemSku produto={p} />
                         )}
                         {temSku(p) && p.nomeNoTiny ? (
                           <span className="text-muted-foreground text-xs">
@@ -351,5 +352,18 @@ export default async function AdminCatalogoPage({
         </>
       )}
     </>
+  )
+}
+
+function SeloSemSku({ produto }: { produto: { skuTiny: string | null; origem: string } }) {
+  return skuNaChegada(produto) ? (
+    <Badge
+      variant="muted"
+      title="Presente sob encomenda ainda não comprado: a Logística informa o SKU no primeiro Chegou."
+    >
+      sem SKU: ganha no 1º Chegou
+    </Badge>
+  ) : (
+    <Badge variant="warning">sem SKU no Tiny</Badge>
   )
 }

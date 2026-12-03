@@ -185,12 +185,18 @@ export function EditorDeProduto({
                 id="produto-sku"
                 name="skuTiny"
                 defaultValue={produto?.skuTiny ?? ''}
-                placeholder="O código do produto no Tiny"
-                required
+                placeholder={
+                  origem === OrigemProduto.estoque_interno
+                    ? 'O código do produto no Tiny'
+                    : 'Vazio se nunca foi comprado'
+                }
+                required={origem === OrigemProduto.estoque_interno}
                 maxLength={60}
               />
               <p className="text-muted-foreground text-xs">
-                Conferido no Tiny ao salvar: o código precisa existir lá antes.
+                {origem === OrigemProduto.estoque_interno
+                  ? 'Obrigatório em estoque: o presente vai direto ao envio. Conferido no Tiny ao salvar.'
+                  : 'Presente novo, nunca comprado, pode ficar sem: a Logística informa o SKU no primeiro "Chegou". Se preencher, é conferido no Tiny ao salvar.'}
               </p>
             </div>
 

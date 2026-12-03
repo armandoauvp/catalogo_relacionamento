@@ -5,7 +5,7 @@ import { formatarCep } from './cep'
 import { formatarData } from './datas'
 import { totalDosItens, type Dinheiro } from './money'
 import { ROTULO_MOTIVO } from './validators/solicitacao'
-import { precisaDeCompra, saiuParaEntrega } from './status'
+import { pedeSkuNaChegada, precisaDeCompra, saiuParaEntrega } from './status'
 import type { ColunaExport } from './export/linhas'
 import { previaDaCarta, textoDaCarta, type PreviaDaCarta } from './carta'
 
@@ -143,37 +143,37 @@ export type ItemNaChegada = {
   sku: string | null
 }
 
+export type SkuDaChegada = {
+  itemId: string
+  sku: string
+  externo: boolean
+  /** Informado agora: fica gravado no item e, se for do catálogo, no presente. */
+  informado: boolean
+}
+
 /**
  * O SKU de cada item na chegada, como a Lobby fazia: só existe para a
  * Logística o que chegou, foi conferido e está cadastrado no Tiny (Armando,
- * 27/11/2026). O item de fora do catálogo leva o SKU que a Logística informa;
- * o do catálogo, o do cadastro. Faltando algum, a chegada não anda.
+ * 27/11/2026). O do catálogo leva o do cadastro; o de fora do catálogo e o
+ * presente novo, ainda sem SKU, levam o que a Logística informa. Faltando
+ * algum, a chegada não anda.
  */
 export function skusDaChegada(
   itens: readonly Pick<ItemNaChegada, 'id' | 'produto' | 'externo' | 'sku'>[],
   informados: Readonly<Record<string, string | undefined>>,
-):
-  | { ok: true; skus: { itemId: string; sku: string; externo: boolean }[] }
-  | { ok: false; erro: string } {
-  const semSkuNoCatalogo: string[] = []
-  const semSkuInformado: string[] = []
-  const skus: { itemId: string; sku: string; externo: boolean }[] = []
+): { ok: true; skus: SkuDaChegada[] } | { ok: false; erro: string } {
+  const semSku: string[] = []
+  const skus: SkuDaChegada[] = []
   for (const item of itens) {
-    const sku = (item.externo ? (informados[item.id] ?? item.sku) : item.sku)?.trim()
-    if (sku) skus.push({ itemId: item.id, sku, externo: item.externo })
-    else (item.externo ? semSkuInformado : semSkuNoCatalogo).push(item.produto)
+    const pede = pedeSkuNaChegada(item)
+    const digitado = pede ? informados[item.id]?.trim() : undefined
+    const sku = digitado || item.sku?.trim()
+    if (sku)
+      skus.push({ itemId: item.id, sku, externo: item.externo, informado: Boolean(digitado) })
+    else semSku.push(item.produto)
   }
-  if (semSkuInformado.length) {
-    return {
-      ok: false,
-      erro: `Cadastre no Tiny e informe o SKU de: ${semSkuInformado.join(', ')}.`,
-    }
-  }
-  if (semSkuNoCatalogo.length) {
-    return {
-      ok: false,
-      erro: `Sem SKU no catálogo: ${semSkuNoCatalogo.join(', ')}. Preencha em Administração → Produtos.`,
-    }
+  if (semSku.length) {
+    return { ok: false, erro: `Cadastre no Tiny e informe o SKU de: ${semSku.join(', ')}.` }
   }
   return { ok: true, skus }
 }

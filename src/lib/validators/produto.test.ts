@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { OrigemProduto } from '@prisma/client'
 import { produtoSchema } from './produto'
 
 /**
@@ -15,10 +16,19 @@ const base = {
 }
 
 describe('SKU no Tiny', () => {
-  it('é obrigatório: sem ele o presente para na fila do Tiny', () => {
+  it('é obrigatório no presente em estoque, que vai ao Tiny direto da aprovação', () => {
     const { skuTiny: _sku, ...semSku } = base
-    expect(produtoSchema.safeParse(semSku).success).toBe(false)
-    expect(produtoSchema.safeParse({ ...base, skuTiny: '   ' }).success).toBe(false)
+    const estoque = { ...semSku, origem: OrigemProduto.estoque_interno }
+    expect(produtoSchema.safeParse(estoque).success).toBe(false)
+    expect(produtoSchema.safeParse({ ...estoque, skuTiny: '   ' }).success).toBe(false)
+  })
+
+  it('sob encomenda pode ficar sem: o SKU nasce no primeiro "Chegou"', () => {
+    const { skuTiny: _sku, ...semSku } = base
+    const r = produtoSchema.safeParse({ ...semSku, origem: OrigemProduto.mediante_pedido })
+    expect(r.success && r.data.skuTiny).toBeNull()
+    const vazio = produtoSchema.safeParse({ ...base, skuTiny: '  ' })
+    expect(vazio.success && vazio.data.skuTiny).toBeNull()
   })
 
   it('tira os espaços das pontas', () => {

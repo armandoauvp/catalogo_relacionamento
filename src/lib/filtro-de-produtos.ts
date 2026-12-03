@@ -36,6 +36,10 @@ type ProdutoFiltravel = {
 
 export const temSku = (p: { skuTiny: string | null }) => Boolean(p.skuTiny?.trim())
 
+/** Sob encomenda e nunca comprado: o SKU vem no primeiro "Chegou", não falta. */
+export const skuNaChegada = (p: { skuTiny: string | null; origem: string }) =>
+  !temSku(p) && p.origem === 'mediante_pedido'
+
 export const esgotadoNaLoja = (p: Pick<ProdutoFiltravel, 'ativo' | 'fornecedorSituacao'>) =>
   p.ativo && p.fornecedorSituacao === 'esgotado'
 

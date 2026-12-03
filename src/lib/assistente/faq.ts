@@ -412,7 +412,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'confirmar-chegada',
     pergunta: 'O item comprado chegou. O que faço?',
     resposta:
-      'Na Expedição, no fim da tela, fica o que está "a caminho": o que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em "Chegou". Item de fora do catálogo precisa estar cadastrado no Tiny: o "Chegou" pede o SKU de lá e confere antes de aceitar, assim como confere o SKU dos itens do catálogo. O pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny: o item entra no estoque de lá e o pedido dá a saída, os dois lançamentos no controle de estoque. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item de fora do catálogo fica de fora do lote e vai pelo detalhe, que pede o SKU.',
+      'Na Expedição, no fim da tela, fica o que está "a caminho": o que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em "Chegou". Item de fora do catálogo, e presente do catálogo que chega pela primeira vez e ainda não tem SKU, precisa estar cadastrado no Tiny: o "Chegou" pede o SKU de lá e confere antes de aceitar, assim como confere o SKU dos itens que já têm. O presente do catálogo guarda o SKU informado e não pede mais. O pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny: o item entra no estoque de lá e o pedido dá a saída, os dois lançamentos no controle de estoque. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item sem SKU fica de fora do lote e vai pela Expedição, que pede o SKU.',
     href: '/expedicao#a-caminho',
     rotuloDoLink: 'Ver o que está a caminho',
     exige: 'expedicao.receberItem',
@@ -577,7 +577,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'produtos',
     pergunta: 'Como cadastro ou corrijo um presente do catálogo?',
     resposta:
-      'Em Produtos: nome, categoria, preço, foto, SKU e se é de estoque ou sob pedido. Nada é apagado; um presente que sai do catálogo é desativado, para os pedidos antigos continuarem legíveis.',
+      'Em Produtos: nome, categoria, preço, foto, SKU e se é de estoque ou sob pedido. O SKU é obrigatório no presente de estoque; o sob pedido que ainda não foi comprado pode ficar sem, e ganha o SKU no primeiro "Chegou" da Logística. Nada é apagado; um presente que sai do catálogo é desativado, para os pedidos antigos continuarem legíveis.',
     href: '/admin/catalogo',
     rotuloDoLink: 'Abrir Produtos',
     exige: 'catalogo.gerenciar',

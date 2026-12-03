@@ -406,6 +406,7 @@ async function conferirChegada(
     skusInformados,
   )
   if (!chegada.ok) return chegada
+  const nomesNoTiny = new Map<string, string>()
 
   if (tinyLigado(CONTA_PADRAO) && (await configuracaoTiny()).enviarPresentes) {
     const problemas: string[] = []
@@ -413,6 +414,7 @@ async function conferirChegada(
       for (const { sku } of chegada.skus) {
         const conferencia = conferirSku(sku, await pesquisarProdutos(CONTA_PADRAO, sku))
         if (!conferencia.ok) problemas.push(conferencia.erro)
+        else nomesNoTiny.set(sku, conferencia.nomeNoTiny)
       }
     } catch {
       return {
@@ -422,7 +424,7 @@ async function conferirChegada(
     }
     if (problemas.length) return { ok: false as const, erro: problemas.join(' ') }
   }
-  return chegada
+  return { ...chegada, nomesNoTiny }
 }
 
 const ITENS_DA_CHEGADA = {
@@ -444,7 +446,7 @@ const ITENS_DA_CHEGADA = {
  */
 export async function confirmarChegada(
   solicitacaoId: string,
-  /** SKU no Tiny de cada item de fora do catálogo, pelo id do item. */
+  /** SKU no Tiny de cada item que ainda não tem, pelo id do item. */
   skusInformados: Record<string, string> = {},
 ): Promise<ResultadoDaAction> {
   try {
@@ -469,9 +471,18 @@ export async function confirmarChegada(
 
     // Guardado antes da mudança de status: se ela falhar, o SKU conferido fica
     // e a próxima tentativa não pede de novo.
-    for (const { itemId, sku, externo } of chegada.skus) {
-      if (externo)
-        await db.solicitacaoItem.update({ where: { id: itemId }, data: { skuTiny: sku } })
+    for (const { itemId, sku, informado } of chegada.skus) {
+      if (!informado) continue
+      await db.solicitacaoItem.update({ where: { id: itemId }, data: { skuTiny: sku } })
+      // O presente novo ganha o SKU do primeiro "Chegou" e não pede mais. Só
+      // preenche o vazio: o SKU que o Admin cadastrou não é trocado daqui.
+      const produtoId = solicitacao.itens.find((i) => i.id === itemId)?.produtoId
+      if (produtoId) {
+        await db.produto.updateMany({
+          where: { id: produtoId, OR: [{ skuTiny: null }, { skuTiny: '' }] },
+          data: { skuTiny: sku, nomeNoTiny: chegada.nomesNoTiny.get(sku)?.slice(0, 200) ?? null },
+        })
+      }
     }
 
     await gravarMudancaDeStatus(usuario.id, solicitacao, StatusSolicitacao.organizando_envio)

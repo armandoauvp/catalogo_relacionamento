@@ -316,13 +316,15 @@ o Dashboard Logístico em `/logistica`, que todos os perfis leem, e o perfil
   consultas de leitura (`src/lib/tiny/api.ts`), feitas no servidor. O token só
   existe no servidor, nunca no banco nem no navegador. Resposta do Tiny é lida
   em `src/lib/tiny/leitura.ts`, que traduz a situação em texto para o código.
-- **Sem SKU não vai ao Tiny.** O SKU é obrigatório no cadastro de produto, e
-  presente com produto sem SKU fica em Falhou com o aviso, em vez de ir pela
-  descrição. O presente específico comprado ganha SKU no "Chegou": a Logística
-  o cadastra no Tiny e informa o código, conferido lá antes de aceitar
-  (`skusDaChegada`, `SolicitacaoItem.skuTiny`). Só existe para a Logística o
-  que chegou e está cadastrado no Tiny. O específico `doEstoque` ainda vai pela
-  descrição.
+- **Sem SKU não vai ao Tiny.** O SKU é obrigatório no cadastro do presente em
+  estoque (`estoque_interno`), que vai ao Tiny na aprovação. O sob encomenda
+  que nunca foi comprado pode ficar sem: o SKU nasce no primeiro "Chegou", em
+  que a Logística o cadastra no Tiny e informa o código, conferido lá antes de
+  aceitar, e ele fica no item e no presente, que não pede mais
+  (`skusDaChegada`, `pedeSkuNaChegada`; Murilo, 03/12/2026). O específico
+  comprado ganha SKU do mesmo jeito (`SolicitacaoItem.skuTiny`). Item sem SKU
+  não entra no "Chegou" em lote e, na fila, fica em Falhou com o aviso, em vez
+  de ir pela descrição. O específico `doEstoque` ainda vai pela descrição.
 - **O pedido no Tiny só anda para a frente:** Em aberto → Preparando envio
   (fechar expedição) → Pronto para envio (concluir), por `passoPermitido`. A
   exceção é o cancelamento: solicitação cancelada aqui cancela o pedido lá

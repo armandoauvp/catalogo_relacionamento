@@ -506,3 +506,11 @@ const O_QUE_ACONTECE_AGORA: Record<StatusSolicitacao, string> = {
 export function oQueAconteceAgora(status: StatusSolicitacao): string {
   return O_QUE_ACONTECE_AGORA[status]
 }
+
+/**
+ * O item cujo SKU é pedido no "Chegou": o de fora do catálogo e o presente
+ * sob encomenda que nunca foi comprado, cadastrado sem SKU (Murilo, 03/12/2026).
+ */
+export function pedeSkuNaChegada(item: { externo: boolean; sku: string | null }): boolean {
+  return item.externo || !item.sku?.trim()
+}

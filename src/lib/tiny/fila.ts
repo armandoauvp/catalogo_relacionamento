@@ -111,8 +111,8 @@ async function pedidoDoPresente(banco: Banco, solicitacaoId: string) {
   ])
 
   const itens = s.itens.map((i) => ({
-    // O item de fora do catálogo leva o SKU cadastrado no Tiny no "Chegou".
-    codigo: i.produto?.skuTiny ?? i.skuTiny ?? null,
+    // O item sem SKU no catálogo leva o informado no "Chegou".
+    codigo: i.produto?.skuTiny?.trim() || i.skuTiny?.trim() || null,
     descricao: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
     quantidade: i.quantidade,
     valorUnitario: i.valorUnitario.toFixed(2),
@@ -146,7 +146,7 @@ async function pedidoDoPresente(banco: Banco, solicitacaoId: string) {
   // Tiny não liga o item ao estoque. Presente específico não tem SKU por
   // natureza (é comprado fora) e vai pela descrição.
   const semSku = s.itens
-    .filter((i) => i.produto && !i.produto.skuTiny?.trim())
+    .filter((i) => i.produto && !i.produto.skuTiny?.trim() && !i.skuTiny?.trim())
     .map((i) => i.produto!.nome)
 
   return { s, payload, resumo: resumoDosItens(itens), semSku }
