@@ -256,7 +256,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'pilhas-da-gestao',
     pergunta: 'Como vejo só o que preciso resolver?',
     resposta:
-      'Na Gestão, os atalhos acima da tabela separam as pilhas, cada um com a contagem: Para aprovar, Deu problema, Aguardando compra, Esperando chegar e Organizando envio. Um clique filtra a lista; "Todas" volta. Período, consultor e busca continuam valendo junto.',
+      'Na Gestão, os atalhos acima da tabela separam as pilhas, cada um com a contagem: Para aprovar, Deu problema, Aguardando compra, Esperando chegar e Organizando envio. Um clique filtra a lista; "Todas" volta. Período, consultor, presente e busca continuam valendo junto.',
     href: '/admin/solicitacoes',
     rotuloDoLink: 'Abrir a Gestão',
     exige: 'solicitacao.verTodas',
@@ -347,7 +347,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'exportar',
     pergunta: 'Como exporto as solicitações?',
     resposta:
-      'Na Gestão, filtre por período, consultor ou status e use a exportação: a planilha sai com o mesmo recorte da tela.',
+      'Na Gestão, filtre por período, consultor, presente ou status e use a exportação: a planilha sai com o mesmo recorte da tela.',
     href: '/admin/solicitacoes',
     rotuloDoLink: 'Abrir a Gestão',
     exige: 'solicitacao.verTodas',

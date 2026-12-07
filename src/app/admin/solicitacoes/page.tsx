@@ -49,7 +49,7 @@ export default async function AdminSolicitacoesPage({
 
   const aprova = pode(usuario.perfil, 'solicitacao.aprovar')
 
-  const [solicitacoes, total, consultores, comProblema, paraAprovar, soma, porStatus] =
+  const [solicitacoes, total, consultores, comProblema, paraAprovar, soma, porStatus, presentes] =
     await Promise.all([
       db.solicitacao.findMany({
         where,
@@ -90,6 +90,11 @@ export default async function AdminSolicitacoesPage({
       }),
       // As pilhas inteiras, como o "Para aprovar": o atalho diz quanto espera ali.
       db.solicitacao.groupBy({ by: ['status'], _count: { _all: true } }),
+      // Os desativados entram: o pedido antigo continua tendo aquele presente.
+      db.produto.findMany({
+        select: { id: true, nome: true, ativo: true },
+        orderBy: [{ ativo: 'desc' }, { nome: 'asc' }],
+      }),
     ])
   const contagemPorStatus = Object.fromEntries(porStatus.map((g) => [g.status, g._count._all]))
   const atalhoLigado = atalhoAtivo(filtro)
@@ -107,6 +112,7 @@ export default async function AdminSolicitacoesPage({
     params.ate ||
     params.consultorId ||
     params.clienteId ||
+    params.produtoId ||
     params.status ||
     params.fila ||
     params.rota,
@@ -138,6 +144,11 @@ export default async function AdminSolicitacoesPage({
       valor: clienteFiltrado?.nome ?? 'escolhido',
       semEle: hrefSemFiltro(caminho, params, 'clienteId'),
     },
+    filtro.produtoId && {
+      coluna: 'Presente',
+      valor: presentes.find((p) => p.id === filtro.produtoId)?.nome ?? 'escolhido',
+      semEle: hrefSemFiltro(caminho, params, 'produtoId'),
+    },
     filtro.rota && {
       coluna: 'Rota',
       valor: filtro.rota,
@@ -159,6 +170,7 @@ export default async function AdminSolicitacoesPage({
     presentes: s.itens.map((i) => ({
       nome: i.produto?.nome ?? i.descricaoLivre ?? 'item',
       quantidade: i.quantidade,
+      produtoId: i.produtoId,
     })),
     valor: formatarBRL(s.valorTotal),
     status: s.status,
@@ -288,6 +300,19 @@ export default async function AdminSolicitacoesPage({
               {consultores.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
+                </option>
+              ))}
+            </Select>
+            <Select
+              name="produtoId"
+              defaultValue={filtro.produtoId ?? ''}
+              aria-label="Filtrar por presente"
+              className="w-auto max-w-64 min-w-48"
+            >
+              <option value="">Todos os presentes</option>
+              {presentes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.ativo ? p.nome : `${p.nome} (desativado)`}
                 </option>
               ))}
             </Select>

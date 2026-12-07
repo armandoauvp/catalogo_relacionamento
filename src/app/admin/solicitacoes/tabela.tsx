@@ -47,7 +47,8 @@ export type LinhaDaGestao = {
   cliente: string
   clienteId: string
   /** O que vai, para aprovar sem abrir o pedido. */
-  presentes: { nome: string; quantidade: number }[]
+  /** `produtoId` nulo é o presente específico, que não tem filtro. */
+  presentes: { nome: string; quantidade: number; produtoId: string | null }[]
   valor: string
   status: StatusSolicitacao
   /** Nulo quando a solicitação já passou do ponto em que a rota importa. */
@@ -233,7 +234,17 @@ export function TabelaDaGestao({
                               {p.quantidade}×{' '}
                             </span>
                           ) : null}
-                          {p.nome}
+                          {p.produtoId ? (
+                            <FiltroDoGrupo
+                              {...grupo('produtoId', p.produtoId)}
+                              rotulo={`presente ${p.nome}`}
+                              texto
+                            >
+                              {p.nome}
+                            </FiltroDoGrupo>
+                          ) : (
+                            p.nome
+                          )}
                         </li>
                       ))}
                     </ul>
