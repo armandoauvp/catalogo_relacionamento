@@ -18,9 +18,8 @@ import { cn } from '@/lib/utils'
  * - azul     → em andamento
  * - verde    → terminou bem
  * - vermelho → deu errado (sólido enquanto aberto, vazado quando encerrado)
- *
- * O "Enviado" é azul vazado: ainda em andamento, mas já fora das mãos da
- * área, e diferente do "Organizando envio" numa varredura (Lilian, 08/12/2026).
+ * - violeta  → saiu e está a caminho do cliente ("Enviado"), para não se
+ *              confundir com o azul de quem prepara (Lilian, 08/12/2026)
  */
 type Estilo = { variant: BadgeProps['variant']; className?: string }
 
@@ -40,7 +39,7 @@ const ESTILO: Record<StatusSolicitacao, Estilo> = {
   cancelado: { variant: 'outline', className: 'text-muted-foreground' },
 }
 
-const ESTILO_ENVIADO: Estilo = { variant: 'outline', className: 'border-info text-info' }
+const ESTILO_ENVIADO: Estilo = { variant: 'enviado' }
 
 export function StatusBadge({
   status,

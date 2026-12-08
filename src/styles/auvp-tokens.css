@@ -46,6 +46,8 @@
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-info: hsl(var(--info));
   --color-info-foreground: hsl(var(--info-foreground));
+  --color-enviado: hsl(var(--enviado));
+  --color-enviado-foreground: hsl(var(--enviado-foreground));
   --color-error: hsl(var(--error));
   --color-error-foreground: hsl(var(--error-foreground));
 
@@ -123,6 +125,10 @@
     --warning-foreground: 220 15% 15%;
     --info: 210 90% 42%;
     --info-foreground: 0 0% 100%;
+    /* O pacote que saiu: nem o azul de quem prepara, nem o verde de entregue
+       (Lilian, 08/12/2026). Branco sobre ele dá 7.7:1. */
+    --enviado: 265 55% 45%;
+    --enviado-foreground: 0 0% 100%;
     --error: 0 84% 48%;
     --error-foreground: 0 0% 100%;
 
@@ -199,6 +205,8 @@
     --warning-foreground: 0 0% 5%;
     --info: 210 90% 65%;
     --info-foreground: 0 0% 5%;
+    --enviado: 265 75% 75%;
+    --enviado-foreground: 0 0% 5%;
     --error: 0 80% 65%;
     --error-foreground: 0 0% 5%;
 

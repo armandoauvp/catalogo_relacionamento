@@ -21,6 +21,7 @@ const badgeVariants = cva(
         success: 'border-transparent bg-success text-success-foreground',
         warning: 'border-transparent bg-warning text-warning-foreground',
         info: 'border-transparent bg-info text-info-foreground',
+        enviado: 'border-transparent bg-enviado text-enviado-foreground',
         error: 'border-transparent bg-error text-error-foreground',
         muted: 'border-transparent bg-muted text-muted-foreground',
       },
