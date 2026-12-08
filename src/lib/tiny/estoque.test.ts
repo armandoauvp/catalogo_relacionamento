@@ -9,6 +9,7 @@ const item = (sobrescritas: Partial<Parameters<typeof entradasDaChegada>[1][numb
   quantidade: 2,
   valorUnitario: new Prisma.Decimal('129.90'),
   doEstoque: false,
+  chegouEm: new Date('2026-12-08T12:00:00Z') as Date | null,
   skuTiny: null,
   descricaoLivre: null,
   produto: { nome: "Whisky Buchanan's", skuTiny: 'CONS-0049-5' },
@@ -43,6 +44,10 @@ describe('entrada no estoque quando o item chega', () => {
     const daCasa = item({ id: 'a', doEstoque: true })
     const semSku = item({ id: 'b', produto: { nome: 'Caneca', skuTiny: null } })
     expect(entradasDaChegada(solicitacao, [daCasa, semSku])).toEqual([])
+  })
+
+  it('o item que não chegou, como o de prateleira do mesmo pedido, não entra', () => {
+    expect(entradasDaChegada(solicitacao, [item({ chegouEm: null })])).toEqual([])
   })
 
   it('o teste vai marcado, como no pedido', () => {

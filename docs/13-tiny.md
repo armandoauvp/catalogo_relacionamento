@@ -281,12 +281,18 @@ produto que chegava ficava negativo no controle de estoque do Tiny. Agora
 esta ferramenta lança a entrada (`produto.atualizar.estoque.php`, tipo `E`
 sempre explícito: sem ele o Tiny faz balanço e substitui o saldo).
 
-- **No "Chegou"** (Expedição, lote da Gestão ou troca de status), cada item
-  ganha uma linha em `entradas_estoque_tiny`, na mesma transação, com SKU,
-  quantidade, o valor congelado como custo e a observação "Chegou ·
-  SOL-...". Uma por item (`solicitacao_item_id` único): chegar de novo depois
-  de uma volta não soma duas vezes. O específico da casa (`doEstoque`) não
-  entra, ele já estava na prateleira.
+- **No "Chegou"** (um item na Expedição, ou os que faltavam no lote da Gestão
+  e na troca de status), cada item recebido ganha uma linha em
+  `entradas_estoque_tiny`, na mesma transação, com SKU, quantidade, o valor
+  congelado como custo e a observação "Chegou · SOL-...". Uma por item
+  (`solicitacao_item_id` único): chegar de novo depois de uma volta não soma
+  duas vezes. O item de estoque do mesmo pedido e o específico da casa
+  (`doEstoque`) não entram: já estavam na prateleira. O pedido só vai ao Tiny
+  quando chega o último item comprado.
+- **SKU no "Chegou"**: o campo vem com o SKU do cadastro e aceita outro. O
+  digitado é conferido no Tiny, fica no item e vale antes do cadastro; se o
+  SKU do cadastro não existe no Tiny, o presente passa a usar o novo
+  (Murilo, 08/12/2026, a cadeira cadastrada com um código que o Tiny não tinha).
 - **Reposição sem destinatário**: na tela do produto em `/tiny/estoque`,
   "Dar entrada" com quantidade, custo e observação. Só soma ao estoque, sem
   pedido. Pede `tiny.operar`, e o produto é lido de novo no Tiny no servidor.

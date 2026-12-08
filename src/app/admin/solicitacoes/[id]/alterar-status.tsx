@@ -100,6 +100,7 @@ export function AlterarStatus({
     ? [
         desfaz.compra && 'os itens comprados voltam para a fila do Financeiro',
         desfaz.tiny && 'o pedido no Tiny é cancelado, se ainda não foi enviado',
+        desfaz.chegada && 'os itens comprados voltam para "A caminho", à espera do Chegou',
         status === StatusSolicitacao.pendente || status === StatusSolicitacao.aguardando_aprovacao
           ? 'a demanda sai da trilha da Logística até a nova aprovação'
           : null,

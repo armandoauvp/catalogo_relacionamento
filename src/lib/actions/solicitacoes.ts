@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
-import { Prisma, StatusSolicitacao } from '@prisma/client'
+import { OrigemProduto, Prisma, StatusSolicitacao } from '@prisma/client'
 import { db } from '@/lib/db'
 import { autorizarAction } from '@/lib/auth-guards'
 import { filtroDeSolicitacoes, pode } from '@/lib/permissions'
@@ -14,6 +14,8 @@ import { acompanhamentosFaltando, mensagemDePendencia } from '@/lib/acompanhamen
 import {
   ROTULO_STATUS,
   caminhoDeEncaminhamento,
+  chegadaCompleta,
+  chegaPelaCompra,
   desfazAoChegar,
   ehChegadaDoItem,
   ehPassoDeCompra,
@@ -384,24 +386,36 @@ type ItemDaChegada = {
   produtoId: string | null
   descricaoLivre: string | null
   skuTiny: string | null
-  produto: { nome: string; skuTiny: string | null } | null
+  quantidade: number
+  doEstoque: boolean
+  compradoEm: Date | null
+  chegouEm: Date | null
+  produto: {
+    nome: string
+    skuTiny: string | null
+    origem: OrigemProduto
+    controlaEstoque: boolean
+    estoque: number | null
+  } | null
 }
 
 /**
- * A conferência do "Chegou", a mesma no detalhe e no lote: todo item tem SKU
- * e, com o Tiny ligado, o SKU existe lá. Sem ela, o pedido andaria e só
- * pararia horas depois, em "Falhou".
+ * A conferência do "Chegou", a mesma na Expedição e no lote: todo item
+ * comprado que ainda não chegou tem SKU e, com o Tiny ligado, o SKU existe lá.
+ * O de estoque fica de fora: não chega. Sem a conferência, o pedido andaria e
+ * só pararia horas depois, em "Falhou".
  */
 async function conferirChegada(
-  itens: readonly ItemDaChegada[],
+  todos: readonly ItemDaChegada[],
   skusInformados: Readonly<Record<string, string | undefined>>,
 ) {
+  const itens = todos.filter((i) => chegaPelaCompra(i) && !i.chegouEm)
   const chegada = skusDaChegada(
     itens.map((i) => ({
       id: i.id,
       produto: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
       externo: !i.produtoId,
-      sku: i.produto?.skuTiny?.trim() || i.skuTiny?.trim() || null,
+      sku: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
     })),
     skusInformados,
   )
@@ -433,62 +447,131 @@ const ITENS_DA_CHEGADA = {
     produtoId: true,
     descricaoLivre: true,
     skuTiny: true,
-    produto: { select: { nome: true, skuTiny: true } },
+    quantidade: true,
+    doEstoque: true,
+    compradoEm: true,
+    chegouEm: true,
+    produto: {
+      select: { nome: true, skuTiny: true, origem: true, controlaEstoque: true, estoque: true },
+    },
   },
 } as const
 
 /**
- * O item comprado chegou à Logística: vai para a expedição e vira pedido no Tiny.
+ * Marca como chegados os itens comprados que ainda não chegaram (só os de
+ * `itemIds`, quando vierem). O de estoque nunca: não passa pelo "Chegou".
+ */
+async function registrarChegadaDosItens(
+  tx: Prisma.TransactionClient,
+  solicitacaoId: string,
+  usuarioId: string,
+  itemIds?: readonly string[],
+) {
+  const itens = await tx.solicitacaoItem.findMany({
+    where: { solicitacaoId, chegouEm: null, ...(itemIds ? { id: { in: [...itemIds] } } : {}) },
+    select: ITENS_DA_CHEGADA.select,
+  })
+  const chegam = itens.filter(chegaPelaCompra).map((i) => i.id)
+  if (!chegam.length) return
+  await tx.solicitacaoItem.updateMany({
+    where: { id: { in: chegam } },
+    data: { chegouEm: new Date(), recebidoPorId: usuarioId },
+  })
+}
+
+/**
+ * Um item comprado chegou à Logística. Quando é o último que faltava, o pedido
+ * vai para a expedição e vira pedido no Tiny; antes disso, só o item entra no
+ * estoque de lá. A chegada é por item porque a compra é: o vinho chega antes
+ * da carteira de outra loja, e o boné de estoque nem chega (Murilo, 08/12/2026).
  *
  * Separada de `alterarStatus` pelo mesmo motivo de `marcarEntregue`: quem
- * recebe o pacote confirma a chegada e nenhum outro status. O pedido só entra
- * no Tiny a partir daqui, porque antes disso a Logística não tem o que processar.
+ * recebe o pacote confirma a chegada e nenhum outro status.
  */
-export async function confirmarChegada(
-  solicitacaoId: string,
-  /** SKU no Tiny de cada item que ainda não tem, pelo id do item. */
-  skusInformados: Record<string, string> = {},
-): Promise<ResultadoDaAction> {
+export async function receberItem(
+  itemId: string,
+  /** SKU no Tiny, quando o item ainda não tem. */
+  skuInformado?: string,
+): Promise<ResultadoDaAction<{ pedidoPronto: boolean }>> {
   try {
     const usuario = await autorizarAction('expedicao.receberItem')
 
-    const solicitacao = await db.solicitacao.findUnique({
-      where: { id: solicitacaoId },
-      select: {
-        id: true,
-        status: true,
-        itens: ITENS_DA_CHEGADA,
-      },
+    const registro = await db.solicitacaoItem.findUnique({
+      where: { id: itemId },
+      select: { solicitacao: { select: { id: true, status: true, itens: ITENS_DA_CHEGADA } } },
     })
-    if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
+    if (!registro) return { ok: false, erro: 'Item não encontrado.' }
+    const { solicitacao } = registro
+    const item = solicitacao.itens.find((i) => i.id === itemId)!
 
     if (!ehChegadaDoItem(solicitacao.status, StatusSolicitacao.organizando_envio)) {
       return { ok: false, erro: 'Só dá para confirmar a chegada de um pedido em "Comprado".' }
     }
+    if (!chegaPelaCompra(item)) {
+      return { ok: false, erro: 'Este item sai do estoque: não passa pelo "Chegou".' }
+    }
+    if (item.chegouEm) return { ok: false, erro: 'Este item já chegou.' }
 
-    const chegada = await conferirChegada(solicitacao.itens, skusInformados)
+    const chegada = await conferirChegada([item], { [itemId]: skuInformado })
     if (!chegada.ok) return { ok: false, erro: chegada.erro }
+    await gravarSkusInformados(solicitacao.itens, chegada)
 
-    // Guardado antes da mudança de status: se ela falhar, o SKU conferido fica
-    // e a próxima tentativa não pede de novo.
-    for (const { itemId, sku, informado } of chegada.skus) {
-      if (!informado) continue
-      await db.solicitacaoItem.update({ where: { id: itemId }, data: { skuTiny: sku } })
-      // O presente novo ganha o SKU do primeiro "Chegou" e não pede mais. Só
-      // preenche o vazio: o SKU que o Admin cadastrou não é trocado daqui.
-      const produtoId = solicitacao.itens.find((i) => i.id === itemId)?.produtoId
-      if (produtoId) {
-        await db.produto.updateMany({
-          where: { id: produtoId, OR: [{ skuTiny: null }, { skuTiny: '' }] },
-          data: { skuTiny: sku, nomeNoTiny: chegada.nomesNoTiny.get(sku)?.slice(0, 200) ?? null },
-        })
-      }
+    const depois = solicitacao.itens.map((i) =>
+      i.id === itemId ? { ...i, chegouEm: new Date() } : i,
+    )
+    if (chegadaCompleta(depois)) {
+      await gravarMudancaDeStatus(usuario.id, solicitacao, StatusSolicitacao.organizando_envio)
+      return { ok: true, dados: { pedidoPronto: true } }
     }
 
-    await gravarMudancaDeStatus(usuario.id, solicitacao, StatusSolicitacao.organizando_envio)
-    return { ok: true, dados: undefined }
+    const entrou = await db.$transaction(async (tx) => {
+      await registrarChegadaDosItens(tx, solicitacao.id, usuario.id, [itemId])
+      return enfileirarEntradasDaChegada(tx, solicitacao.id, usuario.id)
+    })
+    if (entrou) processarFilaDepois()
+    revalidatePath('/expedicao')
+    revalidatePath(`/admin/solicitacoes/${solicitacao.id}`)
+    return { ok: true, dados: { pedidoPronto: false } }
   } catch (e) {
     return comoErro(e)
+  }
+}
+
+/** O SKU do cadastro existe no Tiny? Sem o Tiny para perguntar, fica como está. */
+async function skuDoCadastroValido(sku: string | null | undefined): Promise<boolean> {
+  if (!sku?.trim()) return false
+  if (!tinyLigado(CONTA_PADRAO)) return true
+  try {
+    return conferirSku(sku, await pesquisarProdutos(CONTA_PADRAO, sku)).ok
+  } catch {
+    return true
+  }
+}
+
+/**
+ * Guarda o SKU digitado no "Chegou" antes de qualquer mudança: se ela falhar,
+ * o SKU conferido fica e a próxima tentativa não pede de novo.
+ */
+async function gravarSkusInformados(
+  itens: readonly ItemDaChegada[],
+  chegada: {
+    skus: { itemId: string; sku: string; informado: boolean }[]
+    nomesNoTiny: Map<string, string>
+  },
+) {
+  for (const { itemId, sku, informado } of chegada.skus) {
+    if (!informado) continue
+    await db.solicitacaoItem.update({ where: { id: itemId }, data: { skuTiny: sku } })
+    // O presente novo ganha o SKU do primeiro "Chegou" e não pede mais, e o
+    // cadastrado errado, que o Tiny não tem, é corrigido. O SKU que existe lá
+    // não é trocado daqui: vale só para este item.
+    const item = itens.find((i) => i.id === itemId)
+    if (item?.produtoId && !(await skuDoCadastroValido(item.produto?.skuTiny))) {
+      await db.produto.update({
+        where: { id: item.produtoId },
+        data: { skuTiny: sku, nomeNoTiny: chegada.nomesNoTiny.get(sku)?.slice(0, 200) ?? null },
+      })
+    }
   }
 }
 
@@ -649,6 +732,12 @@ async function desfazerAoChegar(
   usuarioId: string,
 ): Promise<boolean> {
   const desfaz = desfazAoChegar(statusNovo)
+  if (desfaz.chegada) {
+    await tx.solicitacaoItem.updateMany({
+      where: { solicitacaoId, chegouEm: { not: null } },
+      data: { chegouEm: null, recebidoPorId: null },
+    })
+  }
   // A compra volta para a fila do Financeiro; o item da casa nunca esteve nela.
   if (desfaz.compra) {
     await tx.solicitacaoItem.updateMany({
@@ -686,9 +775,11 @@ async function gravarMudancaDeStatus(
     // movem a fase. Na mesma transação: ou anda tudo, ou nada.
     await sincronizarDemandaDoPresente(tx, solicitacao.id, statusNovo, { registradoPor: usuarioId })
     if (statusNovo === StatusSolicitacao.organizando_envio) {
-      const entrou = ehChegadaDoItem(solicitacao.status, statusNovo)
-        ? await enfileirarEntradasDaChegada(tx, solicitacao.id, usuarioId)
-        : false
+      let entrou = false
+      if (ehChegadaDoItem(solicitacao.status, statusNovo)) {
+        await registrarChegadaDosItens(tx, solicitacao.id, usuarioId)
+        entrou = await enfileirarEntradasDaChegada(tx, solicitacao.id, usuarioId)
+      }
       return (await enfileirarPresente(tx, solicitacao.id, usuarioId)) || entrou
     }
     // Cancelado aqui não pode seguir para despacho no Tiny.
@@ -832,7 +923,7 @@ export async function encaminharEmLote(
         })
         continue
       }
-      // O SKU do item de fora do catálogo é digitado um a um: esse fica para o detalhe.
+      // O SKU que falta é digitado um a um: esse item fica para a Expedição.
       if (chegada) {
         const conferencia = await conferirChegada(solicitacao.itens, {})
         if (!conferencia.ok) {
@@ -848,6 +939,7 @@ export async function encaminharEmLote(
 
         for (const passo of caminho.passos) {
           if (ehChegadaDoItem(anterior, passo)) {
+            await registrarChegadaDosItens(tx, solicitacao.id, usuario.id)
             algumParaOTiny =
               (await enfileirarEntradasDaChegada(tx, solicitacao.id, usuario.id)) || algumParaOTiny
           }

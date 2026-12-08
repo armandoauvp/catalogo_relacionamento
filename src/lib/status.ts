@@ -152,14 +152,22 @@ const antes = (status: StatusSolicitacao, etapa: StatusSolicitacao) => {
  * - `compra`: antes de "Comprado", os itens voltam para a fila do Financeiro.
  * - `tiny`: antes de "Organizando envio", o pedido do presente é cancelado lá
  *   enquanto não foi enviado; ao voltar à expedição, ele vai de novo.
+ * - `chegada`: antes de "Organizando envio", os itens comprados voltam para
+ *   "A caminho". A entrada no estoque do Tiny fica: é única por item, e o
+ *   novo "Chegou" não a repete.
  *
  * A trilha da Logística se resolve em `faseDoPresente`: antes da aprovação, a
  * demanda sai dela.
  */
-export function desfazAoChegar(status: StatusSolicitacao): { compra: boolean; tiny: boolean } {
+export function desfazAoChegar(status: StatusSolicitacao): {
+  compra: boolean
+  tiny: boolean
+  chegada: boolean
+} {
   return {
     compra: antes(status, StatusSolicitacao.comprado),
     tiny: antes(status, StatusSolicitacao.organizando_envio),
+    chegada: antes(status, StatusSolicitacao.organizando_envio),
   }
 }
 
@@ -513,4 +521,21 @@ export function oQueAconteceAgora(status: StatusSolicitacao): string {
  */
 export function pedeSkuNaChegada(item: { externo: boolean; sku: string | null }): boolean {
   return item.externo || !item.sku?.trim()
+}
+
+/**
+ * O item que passa pelo "Chegou": o que o Financeiro comprou. O de estoque já
+ * está na prateleira, não chega, não pede SKU e não entra de novo no estoque
+ * do Tiny (Murilo, 08/12/2026). Item de pedido anterior à compra por item,
+ * sem data de compra, vale pela regra da rota.
+ */
+export function chegaPelaCompra(item: ItemParaDecisao & { compradoEm: Date | null }): boolean {
+  return item.compradoEm !== null || precisaDeCompra([item])
+}
+
+/** Chegou o último item comprado: a solicitação vai à expedição e ao Tiny. */
+export function chegadaCompleta(
+  itens: readonly (ItemParaDecisao & { compradoEm: Date | null; chegouEm: Date | null })[],
+): boolean {
+  return itens.every((i) => !chegaPelaCompra(i) || i.chegouEm !== null)
 }

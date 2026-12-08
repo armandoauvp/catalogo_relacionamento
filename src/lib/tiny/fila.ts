@@ -111,8 +111,8 @@ async function pedidoDoPresente(banco: Banco, solicitacaoId: string) {
   ])
 
   const itens = s.itens.map((i) => ({
-    // O item sem SKU no catálogo leva o informado no "Chegou".
-    codigo: i.produto?.skuTiny?.trim() || i.skuTiny?.trim() || null,
+    // O SKU conferido no "Chegou" vale antes do cadastro: é o do que chegou.
+    codigo: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
     descricao: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
     quantidade: i.quantidade,
     valorUnitario: i.valorUnitario.toFixed(2),

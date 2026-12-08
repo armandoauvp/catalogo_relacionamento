@@ -119,8 +119,15 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   de compras, e uma CHECK o limita ao item específico.
 - **Comprado não é chegado.** O Financeiro só marca "Comprado"; quem leva o
   pedido para a expedição, e para o Tiny, é quem recebe o pacote, pelo "Chegou"
-  da Expedição (`confirmarChegada`, `expedicao.receberItem`, `ehChegadaDoItem`).
+  da Expedição (`receberItem`, `expedicao.receberItem`, `ehChegadaDoItem`).
   A Logística só processa o que está com ela.
+- **A chegada é por item, como a compra.** "A caminho" lista cada item
+  comprado (`chegaPelaCompra`); o de estoque do mesmo pedido não chega, não
+  pede SKU e não entra de novo no estoque do Tiny. Cada item guarda
+  `chegouEm`/`recebidoPorId` (CHECK juntos), e o pedido vai à expedição quando
+  o último comprado chega (`chegadaCompleta`). O lote e a troca de status
+  recebem de uma vez os que faltavam. O SKU digitado no "Chegou" vale antes do
+  cadastro e corrige o presente cujo SKU o Tiny não tem (Murilo, 08/12/2026).
 - **`Produto.valor` nulo não é zero.** Seis produtos vieram sem preço; a tela
   diz "valor a definir". `SolicitacaoItem.valorUnitario` continua obrigatório e
   congela como zero nesses casos.

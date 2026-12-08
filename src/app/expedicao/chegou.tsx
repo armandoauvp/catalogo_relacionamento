@@ -7,41 +7,31 @@ import { Button } from '@/components/ui/button'
 import { Dialogo } from '@/components/ui/dialogo'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { confirmarChegada } from '@/lib/actions/solicitacoes'
+import { receberItem } from '@/lib/actions/solicitacoes'
 import type { ItemNaChegada } from '@/lib/expedicao'
 import { pedeSkuNaChegada } from '@/lib/status'
 
 /**
- * "Chegou": a Logística confirma que o item comprado está com ela, conferido
- * e cadastrado no Tiny.
+ * "Chegou" de um item comprado: a Logística confirma que ele está com ela,
+ * conferido e cadastrado no Tiny.
  *
- * É a entrada no estoque, como a Lobby fazia: o item de fora do catálogo e o
- * presente novo, ainda sem SKU, só passam a existir para a Logística depois de
- * cadastrados lá, e o SKU é pedido aqui. Pede confirmação porque é aqui que o pedido vai para o Tiny, e daí não
- * volta pela lista de status.
+ * É a entrada no estoque, como a Lobby fazia. O SKU vem preenchido com o do
+ * cadastro e se corrige ali mesmo: o presente novo ainda não tem, e o
+ * cadastrado pode não existir no Tiny (Murilo, 08/12/2026). Pede confirmação
+ * porque, com o último item do pedido, é aqui que ele vai para o Tiny.
  */
-export function Chegou({
-  solicitacaoId,
-  codigo,
-  itens,
-}: {
-  solicitacaoId: string
-  codigo: string
-  itens: ItemNaChegada[]
-}) {
+export function Chegou({ codigo, item }: { codigo: string; item: ItemNaChegada }) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, iniciar] = useTransition()
-  const semSku = itens.filter(pedeSkuNaChegada)
-  const [skus, setSkus] = useState<Record<string, string>>(() =>
-    Object.fromEntries(semSku.map((i) => [i.id, i.sku ?? ''])),
-  )
+  const [sku, setSku] = useState(item.sku ?? '')
+  const semSku = pedeSkuNaChegada(item)
 
   function confirmar() {
     setErro(null)
     iniciar(async () => {
-      const r = await confirmarChegada(solicitacaoId, skus)
+      const r = await receberItem(item.id, sku)
       if (!r.ok) return setErro(r.erro)
       setAberto(false)
       router.refresh()
@@ -58,37 +48,31 @@ export function Chegou({
         aberto={aberto}
         aoFechar={() => setAberto(false)}
         titulo="O item chegou?"
-        descricao={codigo}
+        descricao={`${item.quantidade}× ${item.produto} · ${codigo}`}
       >
         <div className="text-left whitespace-normal">
           <p className="text-sm leading-relaxed">
-            O pedido vai para &quot;Pronto para processar&quot;, aqui na Expedição, e vira pedido no
-            Tiny. Confirme só com o item na mão, conferido.
+            O item entra no estoque do Tiny. Se for o último comprado do pedido, o pedido vai para
+            &quot;Pronto para processar&quot;, aqui na Expedição, e vira pedido no Tiny. Confirme só
+            com o item na mão, conferido.
           </p>
 
-          {semSku.length ? (
-            <div className="mt-4 space-y-3">
-              <p className="text-sm leading-relaxed">
-                {semSku.length === 1 ? 'Este item chega' : 'Estes itens chegam'} pela primeira vez.
-                Cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá. O presente do
-                catálogo guarda o SKU e não pede mais:
-              </p>
-              {semSku.map((item) => (
-                <div key={item.id} className="space-y-1.5">
-                  <Label htmlFor={`sku-${item.id}`}>
-                    {item.quantidade}× {item.produto}
-                  </Label>
-                  <Input
-                    id={`sku-${item.id}`}
-                    value={skus[item.id] ?? ''}
-                    onChange={(e) => setSkus((atual) => ({ ...atual, [item.id]: e.target.value }))}
-                    placeholder="SKU no Tiny"
-                    autoComplete="off"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : null}
+          <div className="mt-4 space-y-1.5">
+            <Label htmlFor={`sku-${item.id}`}>SKU no Tiny</Label>
+            <Input
+              id={`sku-${item.id}`}
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              placeholder="SKU no Tiny"
+              autoComplete="off"
+              required={semSku}
+            />
+            <p className="text-muted-foreground text-xs leading-relaxed">
+              {semSku
+                ? 'Chega pela primeira vez: cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá. O presente do catálogo guarda o SKU e não pede mais.'
+                : 'O do cadastro. Se o Tiny não tiver este código, troque pelo certo: o presente passa a usar o novo.'}
+            </p>
+          </div>
 
           {erro ? (
             <p role="alert" className="text-destructive mt-3 text-sm">

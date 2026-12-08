@@ -4,6 +4,8 @@ import {
   FLUXO_LINEAR,
   STATUS_PARA_APROVAR,
   caminhoDeEncaminhamento,
+  chegadaCompleta,
+  chegaPelaCompra,
   contaNoSaldo,
   desfazAoChegar,
   ehChegadaDoItem,
@@ -90,16 +92,23 @@ describe('voltar uma etapa', () => {
     expect(desfazAoChegar(StatusSolicitacao.aguardando_compra)).toEqual({
       compra: true,
       tiny: true,
+      chegada: true,
     })
-    expect(desfazAoChegar(StatusSolicitacao.comprado)).toEqual({ compra: false, tiny: true })
+    expect(desfazAoChegar(StatusSolicitacao.comprado)).toEqual({
+      compra: false,
+      tiny: true,
+      chegada: true,
+    })
     expect(desfazAoChegar(StatusSolicitacao.organizando_envio)).toEqual({
       compra: false,
       tiny: false,
+      chegada: false,
     })
     // Fora do fluxo linear não se desfaz nada.
     expect(desfazAoChegar(StatusSolicitacao.deu_problema)).toEqual({
       compra: false,
       tiny: false,
+      chegada: false,
     })
   })
 
@@ -556,5 +565,38 @@ describe('enviado sem mudar o status', () => {
     expect(saiuParaEntrega({ status: StatusSolicitacao.entregue, tinyStatus: 'enviado' })).toBe(
       false,
     )
+  })
+})
+
+describe('chegada por item', () => {
+  const sobPedido = {
+    produtoId: 'vinho',
+    quantidade: 1,
+    produto: { origem: OrigemProduto.mediante_pedido, controlaEstoque: false, estoque: null },
+  }
+  const daPrateleira = {
+    produtoId: 'bone',
+    quantidade: 1,
+    produto: { origem: OrigemProduto.estoque_interno, controlaEstoque: false, estoque: null },
+  }
+  const comprado = new Date('2026-12-01T12:00:00Z')
+
+  it('só o comprado passa pelo "Chegou": o de estoque já está na prateleira', () => {
+    expect(chegaPelaCompra({ ...sobPedido, compradoEm: comprado })).toBe(true)
+    expect(chegaPelaCompra({ ...daPrateleira, compradoEm: null })).toBe(false)
+    expect(
+      chegaPelaCompra({ produtoId: null, quantidade: 1, doEstoque: true, compradoEm: null }),
+    ).toBe(false)
+  })
+
+  it('pedido anterior à compra por item, sem data de compra, vale pela rota', () => {
+    expect(chegaPelaCompra({ ...sobPedido, compradoEm: null })).toBe(true)
+  })
+
+  it('o pedido anda quando chega o último comprado, sem esperar o de estoque', () => {
+    const vinho = { ...sobPedido, compradoEm: comprado, chegouEm: null }
+    const bone = { ...daPrateleira, compradoEm: null, chegouEm: null }
+    expect(chegadaCompleta([vinho, bone])).toBe(false)
+    expect(chegadaCompleta([{ ...vinho, chegouEm: new Date() }, bone])).toBe(true)
   })
 })

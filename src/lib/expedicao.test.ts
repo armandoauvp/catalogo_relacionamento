@@ -229,8 +229,13 @@ describe('skusDaChegada', () => {
     })
   })
 
-  it('o SKU digitado não vale para item do catálogo', () => {
-    const r = skusDaChegada([catalogo], { c: 'OUTRO' })
-    expect(r.ok && r.skus[0]!.sku).toBe('AUVP-BEBIDAS-VINHO')
+  it('o SKU digitado corrige o do cadastro, que o Tiny pode não ter', () => {
+    const r = skusDaChegada([catalogo], { c: ' CONS-0031 ' })
+    expect(r.ok && r.skus[0]).toMatchObject({ sku: 'CONS-0031', informado: true })
+  })
+
+  it('digitar o mesmo SKU do cadastro não é informar outro', () => {
+    const r = skusDaChegada([catalogo], { c: 'AUVP-BEBIDAS-VINHO' })
+    expect(r.ok && r.skus[0]!.informado).toBe(false)
   })
 })

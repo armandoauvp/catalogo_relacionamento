@@ -24,6 +24,8 @@ export type ItemQueChegou = {
   quantidade: number
   valorUnitario: Prisma.Decimal
   doEstoque: boolean
+  /** Só o item recebido entra no estoque: o de prateleira já estava lá. */
+  chegouEm: Date | null
   skuTiny: string | null
   descricaoLivre: string | null
   produto: { nome: string; skuTiny: string | null } | null
@@ -45,8 +47,8 @@ export function entradasDaChegada(
 ): Prisma.EntradaEstoqueTinyCreateManyInput[] {
   const observacao = observacaoDaChegada(solicitacao.codigo, solicitacao.teste)
   return itens.flatMap((item) => {
-    const sku = item.produto?.skuTiny?.trim() || item.skuTiny?.trim()
-    if (item.doEstoque || !sku || item.quantidade <= 0) return []
+    const sku = item.skuTiny?.trim() || item.produto?.skuTiny?.trim()
+    if (item.doEstoque || !item.chegouEm || !sku || item.quantidade <= 0) return []
     return [
       {
         origem: 'chegada' as const,
@@ -78,6 +80,7 @@ export async function gravarEntradasDaChegada(
           quantidade: true,
           valorUnitario: true,
           doEstoque: true,
+          chegouEm: true,
           skuTiny: true,
           descricaoLivre: true,
           produto: { select: { nome: true, skuTiny: true } },
