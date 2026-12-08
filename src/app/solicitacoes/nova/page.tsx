@@ -2,6 +2,7 @@ import { exigirPermissao } from '@/lib/auth-guards'
 import { db } from '@/lib/db'
 import { catalogoProvider } from '@/lib/providers'
 import { saldoDoMes } from '@/lib/saldo'
+import { lerEscolhidos } from '@/lib/escolha-do-catalogo'
 import { CabecalhoDaPagina } from '@/components/pagina'
 import { FormularioDeSolicitacao, type ProdutoDoCatalogo } from './formulario'
 
@@ -18,8 +19,13 @@ import { FormularioDeSolicitacao, type ProdutoDoCatalogo } from './formulario'
  * que restam R$ 200 enquanto se escolhe o presente é diferente de descobrir
  * isso depois, na lista.
  */
-export default async function NovaSolicitacaoPage() {
+export default async function NovaSolicitacaoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ itens?: string }>
+}) {
   const usuario = await exigirPermissao('solicitacao.criar')
+  const { itens } = await searchParams
 
   const [pagina, saldo, modelosDeCarta, guiaDaCarta] = await Promise.all([
     catalogoProvider.listar({ apenasAtivos: true, porPagina: 500 }),
@@ -63,6 +69,8 @@ export default async function NovaSolicitacaoPage() {
         limiteMensal={saldo.limite ? saldo.limite.toNumber() : null}
         modelosDeCarta={modelosDeCarta}
         guiaDaCarta={guiaDaCarta?.texto ?? ''}
+        // Os escolhidos no catálogo; o que não está mais ativo fica de fora.
+        itensIniciais={lerEscolhidos(itens)}
       />
     </>
   )

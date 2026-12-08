@@ -32,6 +32,7 @@ import {
 import { ROTULO_MOTIVO } from '@/lib/validators/solicitacao'
 import { acompanhamentosFaltando, mensagemDePendencia } from '@/lib/acompanhamentos'
 import { cn } from '@/lib/utils'
+import { esquecerEscolha } from '@/components/escolha-do-catalogo'
 import {
   buscarClientePorCpf,
   criarCliente,
@@ -166,6 +167,7 @@ export function FormularioDeSolicitacao({
   limiteMensal,
   modelosDeCarta,
   guiaDaCarta,
+  itensIniciais = [],
 }: {
   produtos: ProdutoDoCatalogo[]
   /** Quem assina a carta. */
@@ -176,6 +178,8 @@ export function FormularioDeSolicitacao({
   modelosDeCarta: ModeloDeCarta[]
   /** Vazio quando a área ainda não escreveu: o bloco nem aparece. */
   guiaDaCarta: string
+  /** Ids escolhidos no catálogo, que já chegam na etapa de itens. */
+  itensIniciais?: string[]
 }) {
   const router = useRouter()
   const [enviando, iniciarEnvio] = useTransition()
@@ -209,7 +213,12 @@ export function FormularioDeSolicitacao({
   } | null>(null)
 
   // --- itens ---
-  const [itens, setItens] = useState<ItemEscolhido[]>([])
+  const [itens, setItens] = useState<ItemEscolhido[]>(() =>
+    itensIniciais.flatMap((id) => {
+      const produto = produtos.find((p) => p.id === id)
+      return produto ? [{ tipo: 'catalogo' as const, produto, quantidade: 1 }] : []
+    }),
+  )
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
   const [especifico, setEspecifico] = useState({ descricao: '', url: '', valor: '', quantidade: 1 })
@@ -525,6 +534,7 @@ export function FormularioDeSolicitacao({
       // pedir quer ver o código e conferir o que foi gravado. Da lista, a
       // pessoa teria de procurar o próprio pedido entre os outros.
       setEnviado(true)
+      esquecerEscolha()
       router.push(`/solicitacoes/${r.dados.id}`)
       router.refresh()
     })

@@ -124,6 +124,16 @@ export const FAQ: ItemDaFaq[] = [
     destaque: true,
   },
   {
+    id: 'escolher-no-catalogo',
+    pergunta: 'Dá para escolher os presentes direto no catálogo?',
+    resposta:
+      'Dá. Clique em "Adicionar" no cartão de cada presente; clicar de novo tira. A escolha continua enquanto você troca de categoria ou busca. Na barra do rodapé, "Continuar na solicitação" abre a nova solicitação com eles já na etapa do presente: é só começar pelo cliente. Kit que vai com vinho ou cerveja pede a bebida junto: adicione também a garrafa. Até 20 presentes por solicitação.',
+    href: '/catalogo',
+    rotuloDoLink: 'Abrir o catálogo',
+    exige: 'solicitacao.criar',
+    termos: ['adicionar', 'escolher', 'selecionar', 'catalogo', 'carrinho', 'varios', 'presentes'],
+  },
+  {
     id: 'fora-do-catalogo',
     pergunta: 'O presente que eu quero não está no catálogo. E agora?',
     resposta:

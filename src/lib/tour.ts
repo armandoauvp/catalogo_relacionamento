@@ -189,7 +189,7 @@ const TOURS: Record<Perfil, readonly PassoDoTour[]> = {
       alvo: 'grade-catalogo',
       titulo: 'O catálogo',
       texto:
-        'Os presentes disponíveis, com valor e se saem do estoque ou são comprados sob pedido.',
+        'Os presentes disponíveis, com valor e se saem do estoque ou são comprados sob pedido. Quem pede presente clica em "Adicionar" nos que quer e segue pela barra do rodapé.',
       acao: 'catalogo.ver',
     },
     {

@@ -15,6 +15,7 @@ import { LinkDoProduto } from '@/components/link-do-produto'
 import { FiltroCategorias } from '@/components/filtro-categorias'
 import { BotaoDeFiltro, FormDeFiltro, LinkDeFiltro } from '@/components/filtro-sem-piscar'
 import { CabecalhoDaPagina, EstadoVazio } from '@/components/pagina'
+import { BarraDaEscolha, BotaoEscolher } from '@/components/escolha-do-catalogo'
 
 /**
  * Catálogo do consultor.
@@ -74,14 +75,19 @@ export default async function CatalogoPage({
     hrefCom({ categoria: categoriaId ?? null })
 
   const filtrando = Boolean(busca || categoria || soEstoque)
+  const escolhe = pode(usuario.perfil, 'solicitacao.criar')
 
   return (
     <>
       <CabecalhoDaPagina
         titulo="Catálogo"
-        descricao="Escolha o presente e siga para a solicitação. Produtos desativados não aparecem aqui."
+        descricao={
+          escolhe
+            ? 'Adicione os presentes e siga para a solicitação pela barra do rodapé. Produtos desativados não aparecem aqui.'
+            : 'Produtos desativados não aparecem aqui.'
+        }
         acoes={
-          pode(usuario.perfil, 'solicitacao.criar') ? (
+          escolhe ? (
             <Button asChild>
               <Link href="/solicitacoes/nova">Nova solicitação</Link>
             </Button>
@@ -188,13 +194,14 @@ export default async function CatalogoPage({
                     <Badge variant="warning">esgotado na loja</Badge>
                   ) : null}
 
-                  <div className="mt-auto w-full pt-3">
+                  <div className="mt-auto flex w-full flex-wrap items-end justify-between gap-2 pt-3">
                     <ValorDoProduto
                       valor={produto.valor}
                       tipoValor={produto.tipoValor}
                       className="leading-tight"
                       classeDoValor="text-lg font-semibold"
                     />
+                    {escolhe ? <BotaoEscolher produtoId={produto.id} nome={produto.nome} /> : null}
                   </div>
                 </div>
               </article>
@@ -202,6 +209,14 @@ export default async function CatalogoPage({
           })}
         </div>
       )}
+
+      {escolhe ? (
+        <>
+          {/* Reserva o lugar da barra fixa: sem isso, ela cobriria a última fileira. */}
+          <div aria-hidden="true" className="h-20" />
+          <BarraDaEscolha />
+        </>
+      ) : null}
     </>
   )
 }
