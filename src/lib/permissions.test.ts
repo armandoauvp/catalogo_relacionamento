@@ -9,6 +9,7 @@ import {
   perfilEmVigor,
   perfisAoAlcance,
   trocaDePerfilLiberada,
+  chegaSemConferirSku,
   pode,
   problemaAoMudarPerfil,
 } from './permissions'
@@ -423,5 +424,19 @@ describe('Colaborador AUVP', () => {
     expect(
       problemaAoMudarPerfil(Perfil.admin_logistica, Perfil.colaborador, Perfil.admin),
     ).not.toBeNull()
+  })
+})
+
+describe('chegada sem conferir o SKU no Tiny', () => {
+  it('só para quem a Logística escolheu', () => {
+    expect(chegaSemConferirSku('joao.paulo@auvp.com.br')).toBe(true)
+    expect(chegaSemConferirSku(' Murilo.Lopes@auvp.com.br ')).toBe(true)
+    expect(chegaSemConferirSku('maria.siqueira@auvp.com.br')).toBe(true)
+  })
+
+  it('os demais continuam com a conferência', () => {
+    expect(chegaSemConferirSku('armando.custodio@auvp.com.br')).toBe(false)
+    expect(chegaSemConferirSku(null)).toBe(false)
+    expect(chegaSemConferirSku('')).toBe(false)
   })
 })

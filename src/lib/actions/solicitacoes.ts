@@ -5,7 +5,7 @@ import { after } from 'next/server'
 import { OrigemProduto, Prisma, StatusSolicitacao } from '@prisma/client'
 import { db } from '@/lib/db'
 import { autorizarAction } from '@/lib/auth-guards'
-import { filtroDeSolicitacoes, pode } from '@/lib/permissions'
+import { chegaSemConferirSku, filtroDeSolicitacoes, pode } from '@/lib/permissions'
 import { proximoCodigo } from '@/lib/codigo'
 import { totalDosItens } from '@/lib/money'
 import { normalizarCpf } from '@/lib/cpf'
@@ -53,7 +53,7 @@ import { tinyLigado } from '@/lib/env'
 import { CONTA_PADRAO } from '@/lib/tiny/contas'
 import { pesquisarProdutos } from '@/lib/tiny/api'
 import { conferirSku } from '@/lib/tiny/skus'
-import { skusDaChegada } from '@/lib/expedicao'
+import { rastreioVeioDoTiny, skusDaChegada } from '@/lib/expedicao'
 import { comoErro, primeiroErro, type ResultadoDaAction } from './comuns'
 
 /**
@@ -492,9 +492,14 @@ export async function receberItem(
   itemId: string,
   /** SKU no Tiny, quando o item ainda não tem. */
   skuInformado?: string,
+  /** Pula a conferência do SKU no Tiny: só para quem está na lista. */
+  semConferirSku = false,
 ): Promise<ResultadoDaAction<{ pedidoPronto: boolean }>> {
   try {
     const usuario = await autorizarAction('expedicao.receberItem')
+    if (semConferirSku && !chegaSemConferirSku(usuario.email)) {
+      return { ok: false, erro: 'Dar chegada sem conferir o SKU não está liberado para você.' }
+    }
 
     const registro = await db.solicitacaoItem.findUnique({
       where: { id: itemId },
@@ -512,15 +517,24 @@ export async function receberItem(
     }
     if (item.chegouEm) return { ok: false, erro: 'Este item já chegou.' }
 
-    const chegada = await conferirChegada([item], { [itemId]: skuInformado })
-    if (!chegada.ok) return { ok: false, erro: chegada.erro }
-    await gravarSkusInformados(solicitacao.itens, chegada)
+    // Sem a conferência, nenhum SKU é gravado: o não conferido estragaria o
+    // cadastro, e o pedido fica em Falhou no Tiny até alguém acertar.
+    if (!semConferirSku) {
+      const chegada = await conferirChegada([item], { [itemId]: skuInformado })
+      if (!chegada.ok) return { ok: false, erro: chegada.erro }
+      await gravarSkusInformados(solicitacao.itens, chegada)
+    }
 
     const depois = solicitacao.itens.map((i) =>
       i.id === itemId ? { ...i, chegouEm: new Date() } : i,
     )
     if (chegadaCompleta(depois)) {
-      await gravarMudancaDeStatus(usuario.id, solicitacao, StatusSolicitacao.organizando_envio)
+      await gravarMudancaDeStatus(
+        usuario.id,
+        solicitacao,
+        StatusSolicitacao.organizando_envio,
+        semConferirSku ? 'Chegada sem conferir o SKU no Tiny.' : null,
+      )
       return { ok: true, dados: { pedidoPronto: true } }
     }
 
@@ -1298,6 +1312,21 @@ export async function registrarRastreio(entrada: unknown): Promise<ResultadoDaAc
     if (!validado.success) return primeiroErro(validado.error)
 
     const { solicitacaoId, rastreio, transportadora } = validado.data
+
+    const atual = await db.solicitacao.findUnique({
+      where: { id: solicitacaoId },
+      select: { rastreio: true, transportadora: true, pedidoTiny: { select: { rastreio: true } } },
+    })
+    if (!atual) return { ok: false, erro: 'Solicitação não encontrada.' }
+    const mudou =
+      (rastreio ?? null) !== (atual.rastreio ?? null) ||
+      (transportadora ?? null) !== (atual.transportadora ?? null)
+    if (mudou && rastreioVeioDoTiny(atual.rastreio, atual.pedidoTiny?.rastreio)) {
+      return {
+        ok: false,
+        erro: 'Este rastreio veio do Tiny e só se corrige lá: a próxima sincronização traz o novo.',
+      }
+    }
 
     await db.solicitacao.update({
       where: { id: solicitacaoId },

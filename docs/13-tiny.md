@@ -188,8 +188,15 @@ Definido na pauta de 22/10/2026 (regra em `src/lib/tiny/ciclo.ts`):
 no máximo a cada 30 minutos cada um e por até 90 dias, e grava situação,
 rastreio e nota. No presente, o rastreio vai para a solicitação, onde o
 consultor lê; o rastreio digitado à mão só é substituído se o Tiny trouxer
-outro. **Rastreio não muda status**: "Entregue" continua decisão de quem
-acompanha.
+outro. O rastreio que veio do Tiny fica travado na Expedição e só se corrige
+lá (`rastreioVeioDoTiny`). **Rastreio não muda status**: "Entregue" continua
+decisão de quem acompanha.
+
+Quem está em `QUEM_CHEGA_SEM_CONFERIR_SKU` (`src/lib/permissions.ts`) pode,
+quando o SKU não confere, "Dar chegada mesmo assim": o pacote vai para a
+expedição, nenhum SKU é gravado, e o pedido e a entrada no estoque ficam em
+Falhou na tela do Tiny até o cadastro ser acertado e o pedido reenviado. O
+histórico registra a chegada sem conferência.
 
 O lote abre uma demanda na trilha do Dashboard Logístico e conclui sozinho
 quando todos os pedidos dele chegam a "Entregue" ou "Cancelado" no Tiny.

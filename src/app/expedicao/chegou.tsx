@@ -20,7 +20,16 @@ import { pedeSkuNaChegada } from '@/lib/status'
  * cadastrado pode não existir no Tiny (Murilo, 08/12/2026). Pede confirmação
  * porque, com o último item do pedido, é aqui que ele vai para o Tiny.
  */
-export function Chegou({ codigo, item }: { codigo: string; item: ItemNaChegada }) {
+export function Chegou({
+  codigo,
+  item,
+  semConferirSku = false,
+}: {
+  codigo: string
+  item: ItemNaChegada
+  /** Liberado para esta pessoa: oferece seguir quando o SKU não confere. */
+  semConferirSku?: boolean
+}) {
   const router = useRouter()
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -28,10 +37,10 @@ export function Chegou({ codigo, item }: { codigo: string; item: ItemNaChegada }
   const [sku, setSku] = useState(item.sku ?? '')
   const semSku = pedeSkuNaChegada(item)
 
-  function confirmar() {
+  function confirmar(pularConferencia = false) {
     setErro(null)
     iniciar(async () => {
-      const r = await receberItem(item.id, sku)
+      const r = await receberItem(item.id, sku, pularConferencia)
       if (!r.ok) return setErro(r.erro)
       setAberto(false)
       router.refresh()
@@ -79,11 +88,28 @@ export function Chegou({ codigo, item }: { codigo: string; item: ItemNaChegada }
               {erro}
             </p>
           ) : null}
+          {erro && semConferirSku ? (
+            <div className="bg-muted mt-3 rounded-md p-3 text-sm leading-relaxed">
+              <p>
+                Dá para seguir com o pacote sem conferir o SKU. O pedido e a entrada no estoque
+                ficam em Falhou na tela do Tiny até alguém acertar o cadastro e reenviar.
+              </p>
+              <Button
+                className="mt-2"
+                size="sm"
+                variant="outline"
+                disabled={salvando}
+                onClick={() => confirmar(true)}
+              >
+                Dar chegada mesmo assim
+              </Button>
+            </div>
+          ) : null}
           <div className="mt-5 flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setAberto(false)}>
               Voltar
             </Button>
-            <Button disabled={salvando} onClick={confirmar}>
+            <Button disabled={salvando} onClick={() => confirmar()}>
               {salvando ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
               {salvando ? 'Conferindo no Tiny…' : 'Confirmar chegada'}
             </Button>

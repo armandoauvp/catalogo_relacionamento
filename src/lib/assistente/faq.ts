@@ -205,6 +205,16 @@ export const FAQ: ItemDaFaq[] = [
     termos: ['rastreamento', 'codigo', 'correios', 'transportadora', 'entrega', 'envio'],
   },
   {
+    id: 'rastreio-travado',
+    pergunta: 'Por que não consigo mudar o rastreio na Expedição?',
+    resposta:
+      'Porque ele veio do Tiny. O código que o Tiny devolve fica só para leitura aqui, para não divergir de lá: se estiver errado, corrija no pedido do Tiny, e a próxima sincronização traz o novo. O rastreio anotado à mão, de pedido que não passou pelo Tiny, continua editável.',
+    href: '/expedicao',
+    rotuloDoLink: 'Abrir a Expedição',
+    exige: 'expedicao.registrarRastreio',
+    termos: ['rastreio', 'travado', 'editar', 'trocar', 'codigo', 'tiny', 'correios'],
+  },
+  {
     id: 'avisos',
     pergunta: 'Como fico sabendo quando o presente anda, chega ou dá problema?',
     resposta:
@@ -422,7 +432,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'confirmar-chegada',
     pergunta: 'O item comprado chegou. O que faço?',
     resposta:
-      'Na Expedição, no fim da tela, abra "A caminho": um item por linha, cada um que o Financeiro comprou e ainda não chegou, com o que vai junto no pedido. O de estoque do mesmo pedido não aparece, já está na prateleira. Com o item na mão e conferido, clique em "Chegou" na linha dele. O campo SKU vem com o do cadastro: confira, e se o Tiny não tiver esse código, troque pelo certo, que o presente passa a usar. Item de fora do catálogo e presente que chega pela primeira vez precisam do SKU digitado, depois de cadastrados no Tiny. O item entra no estoque de lá. Quando chega o último item comprado, o pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny, que dá a saída. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item sem SKU fica de fora do lote e vai pela Expedição, que pede o SKU.',
+      'Na Expedição, no fim da tela, abra "A caminho": um item por linha, cada um que o Financeiro comprou e ainda não chegou, com o que vai junto no pedido. O de estoque do mesmo pedido não aparece, já está na prateleira. Com o item na mão e conferido, clique em "Chegou" na linha dele. O campo SKU vem com o do cadastro: confira, e se o Tiny não tiver esse código, troque pelo certo, que o presente passa a usar. Item de fora do catálogo e presente que chega pela primeira vez precisam do SKU digitado, depois de cadastrados no Tiny. O item entra no estoque de lá. Quando chega o último item comprado, o pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny, que dá a saída. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item sem SKU fica de fora do lote e vai pela Expedição, que pede o SKU. Quem a Logística liberou vê "Dar chegada mesmo assim" quando o SKU não confere: o pacote segue, e o pedido fica em Falhou na tela do Tiny até alguém acertar o cadastro e reenviar.',
     href: '/expedicao#a-caminho',
     rotuloDoLink: 'Ver o que está a caminho',
     exige: 'expedicao.receberItem',

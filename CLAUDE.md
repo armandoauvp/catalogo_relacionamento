@@ -187,6 +187,8 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   por `marcarEntregue`, só com rastreio; nenhum outro status passa por ali.
   O que já saiu (rastreio, ou o Tiny em "Enviado") aparece com o selo
   "Enviado" e sai da pilha a separar (`saiuParaEntrega`), sem mudar o status.
+  O rastreio que veio do Tiny só se corrige lá (`rastreioVeioDoTiny`): a tela
+  o mostra só para leitura e `registrarRastreio` recusa a troca.
 - **Telas leem catálogo e clientes pelos providers**, não pelo Prisma direto.
 - **A tela não pisca.** Filtro é mudança da mesma tela: navega por
   `FormDeFiltro`/`LinkDeFiltro` (`src/components/filtro-sem-piscar.tsx`), nunca
@@ -332,6 +334,10 @@ o Dashboard Logístico em `/logistica`, que todos os perfis leem, e o perfil
   comprado ganha SKU do mesmo jeito (`SolicitacaoItem.skuTiny`). Item sem SKU
   não entra no "Chegou" em lote e, na fila, fica em Falhou com o aviso, em vez
   de ir pela descrição. O específico `doEstoque` ainda vai pela descrição.
+  A exceção é a lista `QUEM_CHEGA_SEM_CONFERIR_SKU` (`permissions.ts`): quem
+  está nela dá o "Chegou" sem conferir no Tiny, nada de SKU é gravado, e o
+  pedido e a entrada ficam em Falhou até alguém acertar e reenviar (João,
+  09/12/2026). O pacote anda; o Tiny espera.
 - **O pedido no Tiny só anda para a frente:** Em aberto → Preparando envio
   (fechar expedição) → Pronto para envio (concluir), por `passoPermitido`. A
   exceção é o cancelamento: solicitação cancelada aqui cancela o pedido lá

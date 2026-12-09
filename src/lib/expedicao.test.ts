@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { StatusSolicitacao } from '@prisma/client'
 import { Prisma } from '@prisma/client'
 import {
+  rastreioVeioDoTiny,
   skusDaChegada,
   chegouAgora,
   diasDesde,
@@ -237,5 +238,18 @@ describe('skusDaChegada', () => {
   it('digitar o mesmo SKU do cadastro não é informar outro', () => {
     const r = skusDaChegada([catalogo], { c: 'AUVP-BEBIDAS-VINHO' })
     expect(r.ok && r.skus[0]!.informado).toBe(false)
+  })
+})
+
+describe('rastreio que veio do Tiny', () => {
+  it('trava quando o código da solicitação é o que o Tiny devolveu', () => {
+    expect(rastreioVeioDoTiny('AA123456789BR', ' AA123456789BR ')).toBe(true)
+  })
+
+  it('o digitado à mão, ou sem pedido no Tiny, continua editável', () => {
+    expect(rastreioVeioDoTiny('AA123456789BR', 'BB987654321BR')).toBe(false)
+    expect(rastreioVeioDoTiny('AA123456789BR', null)).toBe(false)
+    expect(rastreioVeioDoTiny(null, null)).toBe(false)
+    expect(rastreioVeioDoTiny('', '')).toBe(false)
   })
 })

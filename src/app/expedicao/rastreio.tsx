@@ -30,6 +30,7 @@ export function Rastreio({
   rastreio,
   transportadora,
   entregueNosCorreiosEm = null,
+  doTiny = false,
 }: {
   solicitacaoId: string
   status: StatusSolicitacao
@@ -37,6 +38,8 @@ export function Rastreio({
   transportadora: string | null
   /** A entrega que os Correios registraram, em ISO; só um aviso para quem marca. */
   entregueNosCorreiosEm?: string | null
+  /** O código veio do Tiny: fica só para leitura, e se corrige lá. */
+  doTiny?: boolean
 }) {
   const router = useRouter()
   const [salvando, iniciar] = useTransition()
@@ -90,6 +93,7 @@ export function Rastreio({
             }}
             placeholder="AA123456789BR"
             className="tabular-nums"
+            readOnly={doTiny}
           />
         </div>
 
@@ -103,13 +107,16 @@ export function Rastreio({
               setSalvo(false)
             }}
             placeholder="Correios"
+            readOnly={doTiny}
           />
         </div>
 
-        <Button variant="outline" onClick={salvar} disabled={salvando || !mudou}>
-          {salvando ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
-          {salvo && !mudou ? 'Salvo' : 'Salvar'}
-        </Button>
+        {doTiny ? null : (
+          <Button variant="outline" onClick={salvar} disabled={salvando || !mudou}>
+            {salvando ? <Loader2 className="animate-spin" aria-hidden="true" /> : null}
+            {salvo && !mudou ? 'Salvo' : 'Salvar'}
+          </Button>
+        )}
 
         {podeEntregar ? (
           <Button onClick={entregar} disabled={salvando}>
@@ -132,9 +139,11 @@ export function Rastreio({
       ) : null}
 
       <p className="text-muted-foreground mt-2 text-xs">
-        {rastreio
-          ? 'O consultor já vê este código na tela dele.'
-          : 'Sem código, o consultor não tem como acompanhar o envio sozinho.'}
+        {doTiny
+          ? 'Veio do Tiny e só se corrige lá: a próxima sincronização traz o novo. O consultor já vê este código.'
+          : rastreio
+            ? 'O consultor já vê este código na tela dele.'
+            : 'Sem código, o consultor não tem como acompanhar o envio sozinho.'}
       </p>
     </div>
   )

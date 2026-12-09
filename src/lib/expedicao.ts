@@ -127,6 +127,19 @@ export function chegouAgora(
   return agora.getTime() - pedido.naExpedicaoDesde.getTime() < HORAS_DE_NOVO * 3_600_000
 }
 
+/**
+ * O rastreio da solicitação é o que o Tiny devolveu? Então só se corrige lá: a
+ * sincronização reescreve o daqui, e uma troca à mão divergiria do Tiny (João,
+ * 09/12/2026).
+ */
+export function rastreioVeioDoTiny(
+  daSolicitacao: string | null | undefined,
+  doTiny: string | null | undefined,
+): boolean {
+  const codigo = daSolicitacao?.trim()
+  return !!codigo && codigo === doTiny?.trim()
+}
+
 /** Dias inteiros entre a data e agora. */
 export function diasDesde(data: Date, agora: Date = new Date()): number {
   return Math.max(0, Math.floor((agora.getTime() - data.getTime()) / 86_400_000))

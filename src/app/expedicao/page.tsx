@@ -1,5 +1,5 @@
 import { exigirPermissao } from '@/lib/auth-guards'
-import { pode } from '@/lib/permissions'
+import { chegaSemConferirSku, pode } from '@/lib/permissions'
 import { AlertTriangle, ChevronRight } from 'lucide-react'
 import {
   chegouAgora,
@@ -11,6 +11,7 @@ import {
   pendenciaDoEnvio,
   STATUS_DA_EXPEDICAO,
   type PendenciaDoEnvio,
+  rastreioVeioDoTiny,
 } from '@/lib/expedicao'
 import { cn } from '@/lib/utils'
 import { formatarBRL } from '@/lib/money'
@@ -105,6 +106,7 @@ export default async function ExpedicaoPage({
   const usuario = await exigirPermissao('expedicao.verFila')
   const podeRegistrarRastreio = pode(usuario.perfil, 'expedicao.registrarRastreio')
   const recebeItem = pode(usuario.perfil, 'expedicao.receberItem')
+  const semConferirSku = recebeItem && chegaSemConferirSku(usuario.email)
   const operaTiny = pode(usuario.perfil, 'tiny.operar')
   const params = await searchParams
   const incluirEnviadas = params.enviadas === '1'
@@ -143,6 +145,7 @@ export default async function ExpedicaoPage({
           situacaoPendente: true,
           tinyNumero: true,
           erro: true,
+          rastreio: true,
         },
       })
     ).map((t) => [t.solicitacaoId!, t]),
@@ -393,6 +396,7 @@ export default async function ExpedicaoPage({
                           ?.toISOString() ?? null
                       }
                       transportadora={pedido.transportadora}
+                      doTiny={rastreioVeioDoTiny(pedido.rastreio, noTiny.get(pedido.id)?.rastreio)}
                     />
                   </div>
                 ) : null}
@@ -460,7 +464,9 @@ export default async function ExpedicaoPage({
                         ? 'Comprado hoje'
                         : `Comprado há ${dias} ${dias === 1 ? 'dia' : 'dias'}`}
                     </span>
-                    {recebeItem ? <Chegou codigo={item.codigo} item={item} /> : null}
+                    {recebeItem ? (
+                      <Chegou codigo={item.codigo} item={item} semConferirSku={semConferirSku} />
+                    ) : null}
                   </div>
                 </div>
               )

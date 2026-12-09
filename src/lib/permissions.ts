@@ -435,6 +435,21 @@ export const QUEM_TROCA_DE_PERFIL: readonly string[] = [
   'lilian.araujo@auvpconsultoria.com.br',
 ]
 
+/**
+ * Quem dá o "Chegou" sem o SKU conferido no Tiny, para o pacote não parar
+ * enquanto o cadastro de lá é acertado (João, 09/12/2026). O pedido e a entrada
+ * no estoque do Tiny ficam em Falhou até alguém corrigir e reenviar.
+ */
+export const QUEM_CHEGA_SEM_CONFERIR_SKU: readonly string[] = [
+  'joao.paulo@auvp.com.br',
+  'maria.siqueira@auvp.com.br',
+  'murilo.lopes@auvp.com.br',
+]
+
+export function chegaSemConferirSku(email: string | null | undefined): boolean {
+  return !!email && QUEM_CHEGA_SEM_CONFERIR_SKU.includes(email.trim().toLowerCase())
+}
+
 /** A troca de perfil vale para esta pessoa agora? */
 export function trocaDePerfilLiberada(email: string | null | undefined, ligada: boolean): boolean {
   return ligada && !!email && QUEM_TROCA_DE_PERFIL.includes(email.trim().toLowerCase())
