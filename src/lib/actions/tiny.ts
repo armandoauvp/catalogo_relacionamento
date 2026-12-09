@@ -34,8 +34,12 @@ import {
   entradaNoEstoqueSchema,
   loteSchema,
   pedidoAvulsoSchema,
+  skusInformadosSchema,
 } from '@/lib/validators/tiny'
 import { gravarReposicao, reabrirEntrada } from '@/lib/tiny/estoque'
+import { CONTA_PADRAO } from '@/lib/tiny/contas'
+import { conferirSku, skusACorrigir } from '@/lib/tiny/skus'
+import { gravarSkuConferido } from '@/lib/tiny/sku-do-item'
 import { comoErro, primeiroErro, type ResultadoDaAction } from './comuns'
 
 /**
@@ -308,6 +312,101 @@ export async function reenviar(id: string): Promise<ResultadoDaAction> {
     await reenviarPedido(id, usuario.id)
     processarDepois()
     revalidarTiny(pedido.loteId ?? undefined)
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
+/**
+ * Corrige o SKU dos itens de um presente que falhou e o reenvia. Cada SKU é
+ * conferido no Tiny antes de gravar, como no "Chegou": o código-pai e o que
+ * não existe lá voltam com o aviso, e nada muda (João, 09/12/2026).
+ */
+export async function corrigirSkuEReenviar(
+  id: string,
+  informados: unknown,
+): Promise<ResultadoDaAction> {
+  try {
+    const usuario = await autorizarAction('tiny.operar')
+    const validado = skusInformadosSchema.safeParse(informados)
+    if (!validado.success) return { ok: false, erro: 'SKU inválido.' }
+
+    const pedido = await db.pedidoTiny.findUniqueOrThrow({
+      where: { id },
+      select: {
+        envio: true,
+        loteId: true,
+        solicitacao: {
+          select: {
+            itens: {
+              select: {
+                id: true,
+                produtoId: true,
+                descricaoLivre: true,
+                skuTiny: true,
+                produto: { select: { nome: true, skuTiny: true } },
+              },
+            },
+          },
+        },
+      },
+    })
+    if (!pedido.solicitacao) {
+      return { ok: false, erro: 'Só o pedido de um presente tem SKU para corrigir aqui.' }
+    }
+    if (pedido.envio !== 'falhou' && pedido.envio !== 'pendente') {
+      return { ok: false, erro: 'Este pedido não está esperando reenvio.' }
+    }
+
+    const itens = pedido.solicitacao.itens
+    const mudancas = skusACorrigir(
+      itens.map((i) => ({
+        id: i.id,
+        nome: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
+        sku: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
+      })),
+      validado.data,
+    )
+    if (!mudancas.length) {
+      return { ok: false, erro: 'Nenhum SKU mudou. Para mandar como está, use "Reenviar".' }
+    }
+    if (!tinyLigado(CONTA_PADRAO)) {
+      return { ok: false, erro: 'O Tiny não está ligado para conferir o SKU.' }
+    }
+
+    const conferidos: { itemId: string; sku: string; nomeNoTiny: string }[] = []
+    const problemas: string[] = []
+    try {
+      for (const m of mudancas) {
+        const conferencia = conferirSku(m.sku, await pesquisarProdutos(CONTA_PADRAO, m.sku))
+        if (conferencia.ok) conferidos.push({ ...m, nomeNoTiny: conferencia.nomeNoTiny })
+        else problemas.push(`${m.nome}: ${conferencia.erro}`)
+      }
+    } catch {
+      return { ok: false, erro: 'O Tiny não respondeu para conferir o SKU. Tente de novo.' }
+    }
+    if (problemas.length) return { ok: false, erro: problemas.join(' ') }
+
+    for (const c of conferidos) {
+      const item = itens.find((i) => i.id === c.itemId)!
+      await gravarSkuConferido(
+        { id: item.id, produtoId: item.produtoId, skuDoProduto: item.produto?.skuTiny },
+        c.sku,
+        c.nomeNoTiny,
+      )
+    }
+    await registrarEvento(
+      db,
+      id,
+      'sku_corrigido',
+      mudancas.map((m) => `${m.nome}: ${m.sku}`).join('; '),
+      usuario.id,
+    )
+    await reenviarPedido(id, usuario.id)
+    processarDepois()
+    revalidarTiny(pedido.loteId ?? undefined)
+    revalidatePath('/admin/catalogo')
     return { ok: true, dados: undefined }
   } catch (e) {
     return comoErro(e)

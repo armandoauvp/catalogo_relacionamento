@@ -515,7 +515,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'tiny',
     pergunta: 'Como funciona a integração com o Tiny?',
     resposta:
-      'O presente vira pedido no Tiny sozinho, pela fila, quando fica pronto para processar: na aprovação, se é de estoque, ou quando a Logística confirma que o item comprado chegou. Situação e rastreio voltam de lá. Pedido em "Falhou" quase sempre é produto sem SKU, ou com um SKU que o Tiny não tem: o item vai ligado ao produto cadastrado lá, e o pedido não é enviado se ele não existir, para não criar produto repetido. Corrija o SKU (aqui ou no Tiny) e use Reenviar.',
+      'O presente vira pedido no Tiny sozinho, pela fila, quando fica pronto para processar: na aprovação, se é de estoque, ou quando a Logística confirma que o item comprado chegou. Situação e rastreio voltam de lá. Pedido em "Falhou" quase sempre é produto sem SKU, ou com um SKU que o Tiny não tem: o item vai ligado ao produto cadastrado lá, e o pedido não é enviado se ele não existir, para não criar produto repetido. No pedido de presente em "Falhou", o botão "Corrigir SKU" mostra o SKU de cada item: troque pelo código do Tiny (de produto com variações, o da variação) e salve. O código é conferido lá, o presente do catálogo passa a usá-lo se o dele não existia no Tiny, e o pedido volta para a fila. Para mandar como está, use Reenviar.',
     href: '/tiny',
     rotuloDoLink: 'Abrir o Tiny',
     exige: 'tiny.operar',

@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { AtualizarEnquanto, BotaoReenviar, BotoesDaFila } from './acoes-da-fila'
+import { CorrigirSku } from './corrigir-sku'
 import { SeloDoPedido } from './selo-do-pedido'
 import { CAMPOS_DA_ENTRADA, EntradasNoEstoque } from './entradas-no-estoque'
 import { ConfiguracaoDosPresentes } from './configuracao'
@@ -104,7 +105,21 @@ export default async function TinyPage({
         orderBy: [{ criadoEm: 'desc' }],
         take: 60,
         include: {
-          solicitacao: { select: { id: true, codigo: true } },
+          solicitacao: {
+            select: {
+              id: true,
+              codigo: true,
+              itens: {
+                select: {
+                  id: true,
+                  quantidade: true,
+                  skuTiny: true,
+                  descricaoLivre: true,
+                  produto: { select: { nome: true, skuTiny: true } },
+                },
+              },
+            },
+          },
           lote: { select: { id: true, marcador: true } },
           criadoPor: { select: { nome: true } },
         },
@@ -385,7 +400,21 @@ export default async function TinyPage({
                     </TableCell>
                     <TableCell>
                       {p.envio === 'falhou' || (p.envio === 'pendente' && p.erro) ? (
-                        <BotaoReenviar id={p.id} />
+                        <span className="inline-flex flex-wrap items-center gap-1">
+                          {p.solicitacao ? (
+                            <CorrigirSku
+                              id={p.id}
+                              codigo={p.solicitacao.codigo}
+                              itens={p.solicitacao.itens.map((i) => ({
+                                id: i.id,
+                                nome: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
+                                quantidade: i.quantidade,
+                                sku: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
+                              }))}
+                            />
+                          ) : null}
+                          <BotaoReenviar id={p.id} />
+                        </span>
                       ) : null}
                     </TableCell>
                   </TableRow>

@@ -124,7 +124,10 @@ Regras, todas em `src/lib/tiny/`:
   atualização condicionada ao status.
 - **Nova tentativa com espera crescente** (1, 5, 15, 30 e 60 minutos), até 6
   tentativas. Recusa por validação (CEP, cidade, CPF) não é repetida: vira
-  **Falhou**, com o motivo do Tiny, e o botão **Reenviar**.
+  **Falhou**, com o motivo do Tiny, e o botão **Reenviar**. No presente, o
+  **Corrigir SKU** mostra o SKU de cada item, confere o digitado no Tiny,
+  grava no item (e no presente do catálogo, se o dele não existe lá) e reenvia
+  (`corrigirSkuEReenviar`, `src/lib/tiny/sku-do-item.ts`; João, 09/12/2026).
 - **Token inválido ou conta bloqueada** param a rodada inteira, para não gastar
   as tentativas dos outros pedidos.
 - **Duplicidade** acusada pelo Tiny é tratada como enviado, com aviso: quase

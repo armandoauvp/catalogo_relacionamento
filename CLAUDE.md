@@ -57,6 +57,7 @@ duplique numa tela.
 | Leitura das respostas do Tiny    | `src/lib/tiny/leitura.ts`                 |
 | Contato do Tiny (cliente de lá)  | `src/lib/tiny/contato.ts`                 |
 | SKU conferido no Tiny e planilha | `src/lib/tiny/skus.ts`                    |
+| SKU conferido gravado no item    | `src/lib/tiny/sku-do-item.ts`             |
 | Catálogo de presentes da área    | `prisma/catalogo-auvp.ts`                 |
 | Aritmética de dinheiro           | `src/lib/money.ts`                        |
 | Colunas e formato da exportação  | `src/lib/export/`                         |

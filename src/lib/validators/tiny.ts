@@ -133,3 +133,6 @@ export const entradaNoEstoqueSchema = z.object({
     .transform((v) => v || null),
   observacao: z.string().trim().max(100, 'A observação vai até 100 caracteres.').default(''),
 })
+
+/** SKU digitado por item no "Corrigir SKU": id do item → código no Tiny. */
+export const skusInformadosSchema = z.record(z.string().min(1).max(40), z.string().max(60))

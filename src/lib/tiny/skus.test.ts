@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conferirSku, lerPlanilhaDeSkus } from './skus'
+import { conferirSku, lerPlanilhaDeSkus, skusACorrigir } from './skus'
 
 const doTiny = [
   { codigo: 'PRES-VINHO-01', nome: 'Vinho El Enemigo', tipoVariacao: 'N' },
@@ -86,5 +86,24 @@ describe('lerPlanilhaDeSkus', () => {
       'Presente',
       'SKU no Tiny',
     ])
+  })
+})
+
+describe('corrigir SKU no reenvio', () => {
+  const itens = [
+    { id: 'a', nome: 'Kit Caneca', sku: 'AUVP-BRINDES-CONSULTORIA' },
+    { id: 'b', nome: 'Cerveja IPA', sku: 'CONS-0021-3' },
+    { id: 'c', nome: 'Kit Mochila', sku: null },
+  ]
+
+  it('só o SKU que mudou é correção', () => {
+    expect(skusACorrigir(itens, { a: ' CONS-0015-2 ', b: 'CONS-0021-3', c: 'CONS-0040' })).toEqual([
+      { itemId: 'a', nome: 'Kit Caneca', sku: 'CONS-0015-2' },
+      { itemId: 'c', nome: 'Kit Mochila', sku: 'CONS-0040' },
+    ])
+  })
+
+  it('campo vazio deixa o item como está', () => {
+    expect(skusACorrigir(itens, { a: '  ', c: '' })).toEqual([])
   })
 })

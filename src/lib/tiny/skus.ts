@@ -46,6 +46,23 @@ export function conferirSku(
   return { ok: true, nomeNoTiny: igual.nome, produto: igual }
 }
 
+/** Um item do pedido como o "Corrigir SKU" o mostra: o SKU que vai hoje. */
+export type ItemComSku = { id: string; nome: string; sku: string | null }
+
+/**
+ * O que mudou entre o SKU que o item leva hoje e o digitado. Campo vazio ou
+ * igual não é correção: o item segue como está.
+ */
+export function skusACorrigir(
+  itens: readonly ItemComSku[],
+  informados: Readonly<Record<string, string | undefined>>,
+): { itemId: string; nome: string; sku: string }[] {
+  return itens.flatMap((i) => {
+    const novo = informados[i.id]?.trim()
+    return novo && novo !== i.sku?.trim() ? [{ itemId: i.id, nome: i.nome, sku: novo }] : []
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Planilha de SKUs
 // ---------------------------------------------------------------------------

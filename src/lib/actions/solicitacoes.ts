@@ -53,6 +53,7 @@ import { tinyLigado } from '@/lib/env'
 import { CONTA_PADRAO } from '@/lib/tiny/contas'
 import { pesquisarProdutos } from '@/lib/tiny/api'
 import { conferirSku } from '@/lib/tiny/skus'
+import { gravarSkuConferido } from '@/lib/tiny/sku-do-item'
 import { rastreioVeioDoTiny, skusDaChegada } from '@/lib/expedicao'
 import { comoErro, primeiroErro, type ResultadoDaAction } from './comuns'
 
@@ -551,17 +552,6 @@ export async function receberItem(
   }
 }
 
-/** O SKU do cadastro existe no Tiny? Sem o Tiny para perguntar, fica como está. */
-async function skuDoCadastroValido(sku: string | null | undefined): Promise<boolean> {
-  if (!sku?.trim()) return false
-  if (!tinyLigado(CONTA_PADRAO)) return true
-  try {
-    return conferirSku(sku, await pesquisarProdutos(CONTA_PADRAO, sku)).ok
-  } catch {
-    return true
-  }
-}
-
 /**
  * Guarda o SKU digitado no "Chegou" antes de qualquer mudança: se ela falhar,
  * o SKU conferido fica e a próxima tentativa não pede de novo.
@@ -575,17 +565,12 @@ async function gravarSkusInformados(
 ) {
   for (const { itemId, sku, informado } of chegada.skus) {
     if (!informado) continue
-    await db.solicitacaoItem.update({ where: { id: itemId }, data: { skuTiny: sku } })
-    // O presente novo ganha o SKU do primeiro "Chegou" e não pede mais, e o
-    // cadastrado errado, que o Tiny não tem, é corrigido. O SKU que existe lá
-    // não é trocado daqui: vale só para este item.
     const item = itens.find((i) => i.id === itemId)
-    if (item?.produtoId && !(await skuDoCadastroValido(item.produto?.skuTiny))) {
-      await db.produto.update({
-        where: { id: item.produtoId },
-        data: { skuTiny: sku, nomeNoTiny: chegada.nomesNoTiny.get(sku)?.slice(0, 200) ?? null },
-      })
-    }
+    await gravarSkuConferido(
+      { id: itemId, produtoId: item?.produtoId ?? null, skuDoProduto: item?.produto?.skuTiny },
+      sku,
+      chegada.nomesNoTiny.get(sku),
+    )
   }
 }
 
