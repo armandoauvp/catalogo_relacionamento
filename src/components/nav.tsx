@@ -27,6 +27,7 @@ import {
   Table2,
   Warehouse,
   type LucideIcon,
+  BookOpen,
 } from 'lucide-react'
 import { Olho } from '@/components/marca/olho'
 import {
@@ -122,6 +123,15 @@ const PRINCIPAIS: readonly ItemDeMenu[] = [
     acao: 'logistica.pedir',
     // Quem opera a Logística cadastra a demanda direto na trilha.
     excetoQuem: 'logistica.gerenciar',
+  },
+  {
+    id: 'livro',
+    href: '/livro' as Route,
+    // Curto: o menu do Admin já é o mais longo; o balão diz o resto.
+    rotulo: 'Livro',
+    descricao: 'Iniciativa do Livro: vendidos na loja, doados e o que falta doar',
+    icone: BookOpen,
+    acao: 'livro.ver',
   },
   {
     id: 'tiny',

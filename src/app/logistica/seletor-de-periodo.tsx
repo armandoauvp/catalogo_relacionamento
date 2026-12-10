@@ -20,16 +20,22 @@ const ROTULO_DO_ATUAL: Record<Periodo['tipo'], string> = {
   personalizado: 'Semana atual',
 }
 
-const hrefDo = (p: ParametrosDePeriodo) => `/logistica?${queryDoPeriodo(p)}` as Route
-
 /**
- * O filtro global do Dashboard Logístico.
+ * O filtro global do Dashboard Logístico, e também o da Iniciativa do Livro,
+ * que conta pelo mesmo calendário (`caminho` diz em que tela ele está).
  *
  * Fica no topo e vale para o painel inteiro e para a exportação, que lê a
  * mesma URL. Trocar de período é filtro da mesma tela, então tudo navega por
  * `LinkDeFiltro` e `FormDeFiltro`, sem recarregar a aplicação.
  */
-export function SeletorDePeriodo({ periodo }: { periodo: Periodo }) {
+export function SeletorDePeriodo({
+  periodo,
+  caminho = '/logistica',
+}: {
+  periodo: Periodo
+  caminho?: '/logistica' | '/livro' | '/livro/doacoes'
+}) {
+  const hrefDo = (p: ParametrosDePeriodo) => `${caminho}?${queryDoPeriodo(p)}` as Route
   return (
     <div className="bg-card mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-lg border p-3">
       <nav aria-label="Tipo de período" className="flex flex-wrap gap-1">
@@ -81,7 +87,7 @@ export function SeletorDePeriodo({ periodo }: { periodo: Periodo }) {
 
       {periodo.tipo === 'personalizado' ? (
         <FormDeFiltro
-          acao="/logistica"
+          acao={caminho as Route}
           className={cn('flex w-full flex-wrap items-end gap-3 border-t pt-3')}
         >
           <input type="hidden" name="periodo" value="personalizado" />

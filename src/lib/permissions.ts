@@ -34,6 +34,10 @@ import { Perfil } from '@prisma/client'
  * e gerencia os consultores; o de Logística opera como o time e vê as solicitações
  * sem alterá-las. Até onde cada um mexe em Usuários é `perfisAoAlcance`.
  *
+ * A Iniciativa do Livro (docs/17-livro.md) é leitura para todos. Lança doação
+ * quem opera o envio e quem responde pela área; configura e liga a página
+ * pública só o Admin geral e o de Relacionamento.
+ *
  * O Colaborador AUVP é quem não é de nenhuma dessas áreas: pede trabalho à
  * Logística (`logistica.pedir`, que todos os perfis têm) e lê o painel.
  */
@@ -67,6 +71,9 @@ export const ACOES = [
   'logistica.gerenciar',
   'logistica.pedir',
   'tiny.operar',
+  'livro.ver',
+  'livro.registrarDoacao',
+  'livro.gerenciar',
 ] as const
 
 export type Acao = (typeof ACOES)[number]
@@ -129,6 +136,10 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
+    // Número de leitura rápida para a empresa inteira; a prestação de contas é pública.
+    'livro.ver': true,
+    'livro.registrarDoacao': false,
+    'livro.gerenciar': false,
   },
   [Perfil.admin]: {
     'catalogo.ver': true,
@@ -160,6 +171,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': true,
     'logistica.pedir': true,
     'tiny.operar': true,
+    'livro.ver': true,
+    'livro.registrarDoacao': true,
+    'livro.gerenciar': true,
   },
   [Perfil.admin_relacionamento]: {
     'catalogo.ver': true,
@@ -192,6 +206,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
+    'livro.ver': true,
+    'livro.registrarDoacao': true,
+    'livro.gerenciar': true,
   },
   [Perfil.admin_logistica]: {
     'catalogo.ver': true,
@@ -224,6 +241,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': true,
     'logistica.pedir': true,
     'tiny.operar': true,
+    'livro.ver': true,
+    'livro.registrarDoacao': true,
+    'livro.gerenciar': false,
   },
   [Perfil.financeiro]: {
     'catalogo.ver': true,
@@ -255,6 +275,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
+    'livro.ver': true,
+    'livro.registrarDoacao': false,
+    'livro.gerenciar': false,
   },
   [Perfil.logistica]: {
     'catalogo.ver': true,
@@ -289,6 +312,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.pedir': true,
     // Quem expede é quem acompanha os pedidos no Tiny e importa os lotes.
     'tiny.operar': true,
+    'livro.ver': true,
+    'livro.registrarDoacao': true,
+    'livro.gerenciar': false,
   },
   // Pede trabalho à Logística e acompanha o painel, e nada além disso. É o
   // perfil de quem entra pela primeira vez: o mínimo, até alguém promover.
@@ -321,6 +347,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
+    'livro.ver': true,
+    'livro.registrarDoacao': false,
+    'livro.gerenciar': false,
   },
 }
 

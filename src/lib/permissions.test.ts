@@ -397,12 +397,13 @@ describe('confirmar o recebimento', () => {
 })
 
 describe('Colaborador AUVP', () => {
-  it('só pede à Logística e lê o painel', () => {
+  it('só pede à Logística e lê os painéis', () => {
     const permitidas = ACOES.filter((acao) => pode(Perfil.colaborador, acao))
     // As observações seguem a decisão pendente que vale para todos os leitores.
     expect(permitidas.filter((a) => a !== 'logistica.verObservacoes')).toEqual([
       'logistica.ver',
       'logistica.pedir',
+      'livro.ver',
     ])
   })
 
@@ -438,5 +439,25 @@ describe('chegada sem conferir o SKU no Tiny', () => {
     expect(chegaSemConferirSku('armando.custodio@auvp.com.br')).toBe(false)
     expect(chegaSemConferirSku(null)).toBe(false)
     expect(chegaSemConferirSku('')).toBe(false)
+  })
+})
+
+describe('Iniciativa do Livro', () => {
+  const todos = Object.values(Perfil)
+
+  it('todo perfil lê os números do livro', () => {
+    for (const perfil of todos) expect(pode(perfil, 'livro.ver')).toBe(true)
+  })
+
+  it('lança doação quem opera o envio e quem responde pela área', () => {
+    const lancam = todos.filter((p) => pode(p, 'livro.registrarDoacao')).sort()
+    expect(lancam).toEqual(
+      [Perfil.admin, Perfil.admin_logistica, Perfil.admin_relacionamento, Perfil.logistica].sort(),
+    )
+  })
+
+  it('só o Admin geral e o de Relacionamento configuram e ligam a página pública', () => {
+    const gerenciam = todos.filter((p) => pode(p, 'livro.gerenciar')).sort()
+    expect(gerenciam).toEqual([Perfil.admin, Perfil.admin_relacionamento].sort())
   })
 })

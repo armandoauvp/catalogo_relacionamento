@@ -333,6 +333,15 @@ async function main() {
   console.log(
     `  ${logistica.pontuais} demandas pontuais, ${logistica.recorrentes} recorrentes e ${logistica.membros} membros da equipe`,
   )
+
+  // Só a HQ conta. Estoque e cursor ficam vazios: quem os preenche é a
+  // primeira sincronização com a loja, nunca um número escrito aqui.
+  await db.configuracaoDoLivro.upsert({
+    where: { id: 'unica' },
+    create: { id: 'unica', produtosDaLoja: ['377069238'] },
+    update: {},
+  })
+  console.log('  configuração da Iniciativa do Livro')
   console.log('Pronto.')
 }
 

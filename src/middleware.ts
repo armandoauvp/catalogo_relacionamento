@@ -18,6 +18,9 @@ const ROTAS_PUBLICAS = [
   '/api/tiny/cron',
   '/api/fornecedores/cron',
   '/api/publico/clientes',
+  '/api/livro/cron',
+  // A prestação de contas do livro: sem login, e só existe com `publicoLigado`.
+  '/publico/livro',
 ]
 
 export function middleware(req: NextRequest) {

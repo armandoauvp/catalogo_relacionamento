@@ -142,6 +142,8 @@ model Usuario {
   itensRecebidos    SolicitacaoItem[]         @relation("ItensRecebidos")
   alteracoesFeitas  SolicitacaoAlteracao[]
   notificacoes      Notificacao[]
+  doacoesLancadas   DoacaoDoLivro[]           @relation("DoacaoLancada")
+  doacoesCanceladas DoacaoDoLivro[]           @relation("DoacaoCancelada")
 
   @@index([perfil, ativo])
   @@map("usuarios")
@@ -483,6 +485,8 @@ model Arquivo {
   dados     Bytes
   criadoPor String?  @map("criado_por")
   criadoEm  DateTime @default(now()) @map("criado_em")
+
+  comprovantesDoLivro DoacaoDoLivro[]
 
   @@map("arquivos")
 }
@@ -1011,4 +1015,87 @@ model Notificacao {
   @@index([usuarioId, lidaEm])
   @@index([usuarioId, criadoEm])
   @@map("notificacoes")
+}
+
+// ---------------------------------------------------------------------------
+// Iniciativa do Livro (docs/17-livro.md)
+// ---------------------------------------------------------------------------
+
+/// Uma linha só, como ConfiguracaoTiny: o que a iniciativa é hoje.
+model ConfiguracaoDoLivro {
+  id                 String    @id @default("unica")
+  /// Os produtos da Nuvemshop que contam como "o livro". Hoje, só a HQ.
+  produtosDaLoja     String[]  @map("produtos_da_loja")
+  nome               String    @default("O Homem Mais Rico da Babilônia (HQ)")
+  /// Quantos livros a AUVP doa por livro vendido.
+  doacoesPorVenda    Int       @default(1) @map("doacoes_por_venda")
+  /// Quando o mesmo lote atende venda e doação, cada venda consome 1 + doacoesPorVenda.
+  estoqueCobreDoacao Boolean   @default(true) @map("estoque_cobre_doacao")
+  /// Abaixo deste estoque livre, a tela acende o aviso.
+  limiteDeAlerta     Int       @default(100) @map("limite_de_alerta")
+  /// Nulo conta a loja inteira; preenchido, conta a partir da data.
+  vendasDesde        DateTime? @map("vendas_desde")
+  publicoLigado      Boolean   @default(false) @map("publico_ligado")
+  textoPublico       String?   @map("texto_publico")
+  /// Até onde a sincronização já leu (updated_at do pedido mais novo visto).
+  sincronizadoAte    DateTime? @map("sincronizado_ate")
+  /// Última leitura do estoque na loja. Nulo é estoque infinito lá.
+  estoqueNaLoja      Int?      @map("estoque_na_loja")
+  estoqueLidoEm      DateTime? @map("estoque_lido_em")
+  atualizadoEm       DateTime  @updatedAt @map("atualizado_em")
+
+  @@map("configuracao_do_livro")
+}
+
+/// Uma linha de pedido da loja que traz o livro. É espelho, não verdade:
+/// a loja manda, e a sincronização reescreve situação e pagamento quando
+/// eles mudam. Cancelamento e estorno chegam por aqui.
+model VendaDoLivro {
+  id                 String    @id @default(cuid())
+  /// pedido + linha. Reimportar o mesmo pedido não duplica.
+  chave              String    @unique
+  pedidoId           String    @map("pedido_id")
+  itemId             String    @map("item_id")
+  numero             Int
+  produtoDaLoja      String    @map("produto_da_loja")
+  varianteDaLoja     String?   @map("variante_da_loja")
+  sku                String?
+  quantidade         Int
+  /// Como vieram da loja: "open"/"closed"/"cancelled" e "paid"/"refunded"...
+  situacao           String
+  pagamento          String
+  /// Derivado por `contaComoVenda`, gravado para a consulta não reaplicar a regra.
+  conta              Boolean
+  criadoNaLojaEm     DateTime  @map("criado_na_loja_em")
+  pagoEm             DateTime? @map("pago_em")
+  atualizadoNaLojaEm DateTime  @map("atualizado_na_loja_em")
+  sincronizadoEm     DateTime  @default(now()) @map("sincronizado_em")
+
+  @@index([conta, criadoNaLojaEm])
+  @@index([atualizadoNaLojaEm])
+  @@map("vendas_do_livro")
+}
+
+/// Um lote doado. Nunca é apagado: erro se cancela com motivo e continua à vista.
+model DoacaoDoLivro {
+  id                 String    @id @default(cuid())
+  quantidade         Int
+  /// Para quem foi: escola, biblioteca, projeto.
+  destino            String
+  cidadeUf           String?   @map("cidade_uf")
+  doadoEm            DateTime  @map("doado_em")
+  observacao         String?
+  comprovanteId      String?   @map("comprovante_id")
+  lancadoPorId       String?   @map("lancado_por_id")
+  canceladaEm        DateTime? @map("cancelada_em")
+  canceladaPorId     String?   @map("cancelada_por_id")
+  motivoCancelamento String?   @map("motivo_cancelamento")
+  criadoEm           DateTime  @default(now()) @map("criado_em")
+
+  comprovante  Arquivo? @relation(fields: [comprovanteId], references: [id], onDelete: SetNull)
+  lancadoPor   Usuario? @relation("DoacaoLancada", fields: [lancadoPorId], references: [id], onDelete: SetNull)
+  canceladaPor Usuario? @relation("DoacaoCancelada", fields: [canceladaPorId], references: [id], onDelete: SetNull)
+
+  @@index([doadoEm])
+  @@map("doacoes_do_livro")
 }

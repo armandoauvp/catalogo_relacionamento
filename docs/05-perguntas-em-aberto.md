@@ -3,7 +3,7 @@
 O que ainda depende de resposta, onde isso aparece no código, e o que foi
 assumido para não travar a construção.
 
-Última atualização: setembro de 2026.
+Última atualização: dezembro de 2026.
 
 ## Respondidas
 
@@ -301,6 +301,39 @@ em `src/lib/tiny/pedido.ts`.
 **Em aberto, para a reunião:** como as entradas pelo e-commerce aparecem nesse
 fluxo (elas nascem direto no Tiny) e, depois do primeiro pedido real, se
 natureza da operação e forma de envio saíram como a AUVP lança à mão.
+
+## Iniciativa do Livro
+
+Assumido em 10/12/2026, com o módulo (ver [17-livro.md](17-livro.md)). Cada
+suposição tem o ponto exato onde muda.
+
+### O estoque da loja cobre também as doações?
+
+**Assumido:** sim, é o mesmo lote físico, então cada venda consome 2 unidades
+(a vendida e a doada). Mudar em Configuração do livro, "O estoque da loja
+também atende as doações" (`ConfiguracaoDoLivro.estoqueCobreDoacao`).
+
+### Pedido estornado em parte conta como venda?
+
+**Assumido:** sim, o livro saiu. O estorno total sai da conta. Mudar em
+`PAGAMENTOS_QUE_CONTAM`, em `src/lib/livro/contagem.ts`.
+
+### Desde quando contar?
+
+**Assumido:** a partir da data que a área informar, não a loja inteira. Fica em
+`ConfiguracaoDoLivro.vendasDesde`, editável na tela; em branco, conta tudo. Até
+a área informar, está em branco.
+
+### A página pública mora aqui ou no site da AUVP?
+
+**Assumido:** aqui, em `/publico/livro`, sem login, e o site embute depois. Sem
+sessão ela já sai sem a navegação da ferramenta. Fica fora do ar até alguém
+ligar a chave na configuração.
+
+### O "Exclusivo Piratas" entra depois?
+
+**Assumido:** não entra agora. A configuração guarda uma lista de produtos da
+Nuvemshop (`produtosDaLoja`), então incluir é acrescentar o id dele na tela.
 
 ## Técnicas, para começar
 

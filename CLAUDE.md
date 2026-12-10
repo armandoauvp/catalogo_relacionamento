@@ -58,6 +58,9 @@ duplique numa tela.
 | Contato do Tiny (cliente de lá)  | `src/lib/tiny/contato.ts`                 |
 | SKU conferido no Tiny e planilha | `src/lib/tiny/skus.ts`                    |
 | SKU conferido gravado no item    | `src/lib/tiny/sku-do-item.ts`             |
+| O que conta como livro vendido   | `src/lib/livro/contagem.ts`               |
+| Saldo a doar, estoque e alerta   | `src/lib/livro/saldo.ts`                  |
+| Vendas e estoque da Nuvemshop    | `src/lib/livro/sincronizacao.ts`          |
 | Catálogo de presentes da área    | `prisma/catalogo-auvp.ts`                 |
 | Aritmética de dinheiro           | `src/lib/money.ts`                        |
 | Colunas e formato da exportação  | `src/lib/export/`                         |
@@ -225,6 +228,16 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   hidratação. `dark:` segue essa classe
   (`@custom-variant`), nunca a media query solta, e toda tela nova é conferida
   nos dois temas.
+
+- **A loja é a fonte da venda; o banco é espelho.** `VendaDoLivro` é reescrita
+  pela sincronização; corrigir número se faz na Nuvemshop, não aqui. Filtre
+  pelo `product_id`, nunca pelo SKU, que está em branco na loja
+  (docs/17-livro.md).
+- **A doação é lançamento, e lançamento não se apaga.** Erro se cancela com
+  motivo e autor, e a linha continua à vista, como toda correção da
+  ferramenta.
+- **A página pública publica contagem, nunca pedido.** Nada que identifique
+  cliente ou faturamento sai por ali, e ela só existe com `publicoLigado`.
 
 ## Convenções
 

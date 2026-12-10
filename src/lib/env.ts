@@ -117,6 +117,14 @@ const schema = (durandoBuild: boolean) =>
     CORREIOS_CODIGO_ACESSO: z.string().default(''),
     CORREIOS_CARTAO_POSTAGEM: z.string().default(''),
     CORREIOS_API_URL: z.string().default('https://api.correios.com.br'),
+    // Loja da AUVP na Nuvemshop (Investidor Sardinha). Token de "Aplicativo sob
+    // medida", só de leitura: o módulo do livro conta pedidos e lê o estoque.
+    // Como o do Tiny, só existe no servidor, nunca no banco nem no navegador.
+    NUVEMSHOP_ACCESS_TOKEN: z.string().default(''),
+    NUVEMSHOP_STORE_ID: z.string().default(''),
+    NUVEMSHOP_API_BASE_URL: z.string().default('https://api.nuvemshop.com.br/2025-03'),
+    // Obrigatório pela Nuvemshop: sem User-Agent com contato, a API responde 400.
+    NUVEMSHOP_USER_AGENT: z.string().default('Catalogo Relacionamento AUVP (produto@auvp.com.br)'),
     // Protege a rota que o agendador chama para esvaziar a fila do Tiny. Sem
     // ele, a rota responde 503: aberta, qualquer um mandaria pedidos.
     CRON_SECRET: z.string().default(''),
@@ -271,6 +279,10 @@ export const correiosConfigurado =
   Boolean(env.CORREIOS_USUARIO) &&
   Boolean(env.CORREIOS_CODIGO_ACESSO) &&
   Boolean(env.CORREIOS_CARTAO_POSTAGEM)
+
+/** Sem token e loja, nada é sincronizado e a tela diz o que falta. */
+export const nuvemshopConfigurado =
+  Boolean(env.NUVEMSHOP_ACCESS_TOKEN) && Boolean(env.NUVEMSHOP_STORE_ID)
 
 /** Login sem SSO, apenas em desenvolvimento e apenas se explicitamente ligado. */
 export const devBypassHabilitado = env.AUTH_DEV_BYPASS && env.NODE_ENV === 'development'

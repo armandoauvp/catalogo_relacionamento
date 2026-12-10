@@ -662,6 +662,27 @@ export const FAQ: ItemDaFaq[] = [
     exige: 'cliente.gerenciar',
     termos: ['csv', 'importar', 'planilha', 'clientes', 'cadastro', 'etiqueta'],
   },
+  // --- Iniciativa do Livro ----------------------------------------------------
+  {
+    id: 'livro-a-doar',
+    pergunta: 'Como sei quantos livros faltam doar?',
+    resposta:
+      'Na Iniciativa do Livro, o número "A doar" é o que as vendas já prometeram e ainda não foi doado: livros vendidos vezes as doações por venda, menos o que foi lançado em Doações. Doação cancelada sai da conta. Se o estoque da loja não cobrir o que falta, uma faixa avisa acima dos números.',
+    href: '/livro',
+    rotuloDoLink: 'Abrir a Iniciativa do Livro',
+    exige: 'livro.ver',
+    termos: ['livro', 'doacao', 'doar', 'babilonia', 'hq', 'saldo', 'estoque'],
+  },
+  {
+    id: 'livro-numero-da-loja',
+    pergunta: 'O número da loja está diferente do daqui, por quê?',
+    resposta:
+      'As vendas vêm da Nuvemshop num espelho que se atualiza a cada 30 minutos, então uma venda recente pode levar esse tempo para aparecer. Aqui só conta pedido pago e não cancelado; pendente, abandonado e estornado ficam de fora, e a contagem pode começar numa data definida na configuração. Quem gerencia pode apertar "Sincronizar agora".',
+    href: '/livro',
+    rotuloDoLink: 'Abrir a Iniciativa do Livro',
+    exige: 'livro.ver',
+    termos: ['nuvemshop', 'loja', 'diferente', 'sincronizar', 'atualizar', 'vendas', 'livro'],
+  },
   // --- Pedir à Logística ------------------------------------------------------
   // No fim da lista: quem tem outro trabalho vê primeiro as perguntas dele.
   {
