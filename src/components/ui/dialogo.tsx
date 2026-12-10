@@ -46,12 +46,13 @@ export function Dialogo({
       // O clique no backdrop chega ao próprio `<dialog>`, e não a um filho.
       onClick={(e) => e.target === ref.current && aoFechar()}
       aria-labelledby="titulo-do-dialogo"
-      // `text-left` explícito: o `<dialog>` sobe para a top layer, mas continua
-      // herdando CSS do lugar onde está no DOM, e o gatilho costuma ser um
-      // botão numa célula alinhada à direita, que jogava o formulário inteiro
-      // para a direita.
+      // `text-left` e `whitespace-normal` explícitos: o `<dialog>` sobe para a
+      // top layer, mas continua herdando CSS do lugar onde está no DOM. O
+      // gatilho costuma ser um botão numa célula de tabela, alinhada à direita
+      // e sem quebra de linha, que punha rótulo e campo na mesma linha e
+      // empurrava o formulário para fora da janela.
       className={cn(
-        'bg-card text-foreground animar-entrada m-auto w-[min(38rem,calc(100vw-2rem))] rounded-xl border p-0 text-left shadow-lg backdrop:bg-black/40',
+        'bg-card text-foreground animar-entrada m-auto w-[min(38rem,calc(100vw-2rem))] rounded-xl border p-0 text-left whitespace-normal shadow-lg backdrop:bg-black/40',
         className,
       )}
     >
