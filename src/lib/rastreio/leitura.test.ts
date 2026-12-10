@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   cartoesDePostagem,
   dataDosCorreios,
+  devolucaoEm,
   ehCodigoDosCorreios,
+  ehDevolucao,
   ehEntrega,
+  ehVoltaAoRemetente,
   entregueEm,
+  voltouEm,
   lerResposta,
   maisNovosPrimeiro,
   normalizarCodigo,
@@ -86,9 +90,64 @@ describe('leitura da API Rastro', () => {
   it('entrega pelo código ou pela descrição; o mais recente vale', () => {
     const [obj] = lerResposta(resposta)
     expect(entregueEm(obj!.eventos)?.toISOString()).toBe('2026-10-28T15:51:35.000Z')
-    expect(ehEntrega({ codigo: 'BDI', tipo: '23', descricao: 'x' })).toBe(true)
+    expect(ehEntrega({ codigo: 'BDI', tipo: '01', descricao: 'x' })).toBe(true)
     expect(ehEntrega({ codigo: 'BDE', tipo: '20', descricao: 'Carteiro não atendido' })).toBe(false)
     expect(entregueEm(obj!.eventos.slice(1))).toBeNull()
+  })
+
+  it('entregue ao remetente é a volta da devolução, não a entrega ao cliente', () => {
+    const volta = { codigo: 'BDE', tipo: '23', descricao: 'Objeto entregue ao remetente' }
+    expect(ehEntrega(volta)).toBe(false)
+    expect(ehVoltaAoRemetente(volta)).toBe(true)
+    expect(ehDevolucao(volta)).toBe(true)
+    // Pelo código, mesmo com outro texto; com "destinatário" no texto, vale o texto.
+    expect(ehVoltaAoRemetente({ codigo: 'BDI', tipo: '23', descricao: 'x' })).toBe(true)
+    expect(
+      ehEntrega({ codigo: 'BDE', tipo: '23', descricao: 'Objeto entregue ao destinatário' }),
+    ).toBe(true)
+  })
+
+  it('a devolução só aparece no texto do evento', () => {
+    for (const d of [
+      'Objeto devolvido ao remetente',
+      'Objeto em devolução ao remetente',
+      'Objeto encaminhado para devolução',
+    ]) {
+      expect(ehDevolucao({ codigo: 'RO', tipo: '01', descricao: d }), d).toBe(true)
+      expect(ehEntrega({ codigo: 'RO', tipo: '01', descricao: d }), d).toBe(false)
+    }
+    expect(
+      ehDevolucao({
+        codigo: 'LDI',
+        tipo: '01',
+        descricao: 'Objeto será devolvido ao remetente se não retirado',
+      }),
+    ).toBe(false)
+    expect(ehDevolucao({ codigo: 'RO', tipo: '01', descricao: 'Objeto em transferência' })).toBe(
+      false,
+    )
+  })
+
+  it('devolução começa no primeiro evento e termina na volta ao remetente', () => {
+    const em = (iso: string, descricao: string, codigo = 'RO', tipo = '01') => ({
+      ocorridoEm: new Date(iso),
+      codigo,
+      tipo,
+      descricao,
+      local: null,
+      destino: null,
+    })
+    const eventos = [
+      em('2026-12-01T10:00:00Z', 'Objeto postado'),
+      em('2026-12-04T10:00:00Z', 'Objeto devolvido ao remetente'),
+      em('2026-12-06T10:00:00Z', 'Objeto em transferência'),
+      em('2026-12-09T10:00:00Z', 'Objeto entregue ao remetente', 'BDE', '23'),
+    ]
+    expect(devolucaoEm(eventos)?.toISOString()).toBe('2026-12-04T10:00:00.000Z')
+    expect(voltouEm(eventos)?.toISOString()).toBe('2026-12-09T10:00:00.000Z')
+    expect(entregueEm(eventos)).toBeNull()
+    expect(voltouEm(eventos.slice(0, 3))).toBeNull()
+    expect(devolucaoEm(eventos.slice(0, 1))).toBeNull()
   })
 
   it('data com fuso respeita o fuso; inválida vira nulo', () => {

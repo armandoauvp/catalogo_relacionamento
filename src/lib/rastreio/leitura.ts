@@ -106,20 +106,56 @@ export function lerResposta(bruto: unknown): ObjetoLido[] {
   return (Array.isArray(r.objetos) ? r.objetos : []).map(lerObjeto)
 }
 
+const BAIXA = ['BDE', 'BDI', 'BDR']
+
 /**
- * Entregue: "BDE", "BDI" e "BDR" de tipo "01" ou "23" são a baixa de entrega
- * nos Correios. A descrição entra junto porque o código depende de um formato
- * não documentado em público, e "entregue ao destinatário" não deixa dúvida.
+ * O pacote voltou às mãos de quem postou. Os Correios usam a mesma baixa da
+ * entrega ("BDE"), com o tipo 23 no lugar do 01: lida como entrega, a
+ * devolução aparecia como presente entregue ao cliente (Murilo, 10/12/2026).
+ */
+export function ehVoltaAoRemetente(e: Pick<EventoLido, 'codigo' | 'tipo' | 'descricao'>): boolean {
+  if (/entregue ao remetente/i.test(e.descricao)) return true
+  return BAIXA.includes(e.codigo) && e.tipo === '23' && !/destinat[aá]rio/i.test(e.descricao)
+}
+
+/**
+ * O objeto está voltando, ou já voltou. A API não tem um status de devolução:
+ * ela só aparece no texto do evento ("devolvido ao remetente", "em
+ * devolução"). "Será devolvido" é o prazo de retirada, não a devolução.
+ */
+export function ehDevolucao(e: Pick<EventoLido, 'codigo' | 'tipo' | 'descricao'>): boolean {
+  if (ehVoltaAoRemetente(e)) return true
+  if (/ser[aá] devolvid/i.test(e.descricao)) return false
+  return /devolvid|devolu[cç][aã]o|ao remetente/i.test(e.descricao)
+}
+
+/**
+ * Entregue ao cliente: a baixa "BDE", "BDI" ou "BDR" de tipo 01, ou a
+ * descrição "entregue ao destinatário", que não deixa dúvida. O código vem de
+ * um formato não documentado em público, por isso a descrição entra junto.
  */
 export function ehEntrega(e: Pick<EventoLido, 'codigo' | 'tipo' | 'descricao'>): boolean {
-  if (['BDE', 'BDI', 'BDR'].includes(e.codigo) && ['01', '23'].includes(e.tipo)) return true
-  return /entregue ao destinat[aá]rio/i.test(e.descricao)
+  if (ehDevolucao(e)) return false
+  if (/entregue ao destinat[aá]rio/i.test(e.descricao)) return true
+  return BAIXA.includes(e.codigo) && e.tipo === '01'
 }
 
 /** Quando foi entregue, pelo evento de entrega mais recente; nulo se ainda não foi. */
 export function entregueEm(eventos: readonly EventoLido[]): Date | null {
   const entregas = eventos.filter(ehEntrega).map((e) => e.ocorridoEm.getTime())
   return entregas.length ? new Date(Math.max(...entregas)) : null
+}
+
+/** Quando a devolução começou: o primeiro evento que fala dela. */
+export function devolucaoEm(eventos: readonly EventoLido[]): Date | null {
+  const datas = eventos.filter(ehDevolucao).map((e) => e.ocorridoEm.getTime())
+  return datas.length ? new Date(Math.min(...datas)) : null
+}
+
+/** Quando o pacote chegou de volta a quem postou; nulo se ainda não chegou. */
+export function voltouEm(eventos: readonly EventoLido[]): Date | null {
+  const datas = eventos.filter(ehVoltaAoRemetente).map((e) => e.ocorridoEm.getTime())
+  return datas.length ? new Date(Math.max(...datas)) : null
 }
 
 /** Do mais novo para o mais antigo, como a linha do tempo mostra. */

@@ -36,6 +36,8 @@ export const filtroSolicitacoesSchema = z.object({
   fila: z.enum(['aprovar']).optional().catch(undefined),
   /** Só para pendente e aguardando aprovação: tem o que comprar, ou sai do estoque. */
   rota: z.enum(['compra', 'estoque']).optional().catch(undefined),
+  /** Os Correios contam devolução e ninguém marcou ainda. Ver `whereDaGestao`. */
+  devolucao: z.enum(['1']).optional().catch(undefined),
   busca: z.string().trim().optional(),
   pagina: z.coerce.number().int().min(1).default(1),
   porPagina: z.coerce.number().int().min(1).max(200).default(50),

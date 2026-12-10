@@ -4,9 +4,12 @@ import { correiosConfigurado } from '@/lib/env'
 import { chaveDoEvento, eventosParaAvisar, textoDoAviso, tomDoEvento } from './avisos'
 import { consultarObjeto, ErroDosCorreios } from './correios'
 import {
+  devolucaoEm,
   ehCodigoDosCorreios,
+  ehDevolucao,
   ehEntrega,
   entregueEm,
+  voltouEm,
   maisNovosPrimeiro,
   normalizarCodigo,
   type EventoLido,
@@ -69,6 +72,9 @@ export async function gravarConsulta(
 ): Promise<{ novos: number; entregue: boolean }> {
   const lido = await consultarObjeto(codigo)
   const entrega = entregueEm(lido.eventos)
+  // Os Correios devolvem o histórico inteiro a cada consulta: as datas saem dele.
+  const devolucao = devolucaoEm(lido.eventos)
+  const volta = voltouEm(lido.eventos)
   return db.$transaction(async (tx) => {
     const ja = await tx.eventoDeRastreio.findMany({
       where: { codigoObjeto: codigo },
@@ -79,8 +85,21 @@ export async function gravarConsulta(
 
     await tx.objetoRastreado.upsert({
       where: { codigo },
-      create: { codigo, consultadoEm: agora, entregueEm: entrega, erro: lido.erro },
-      update: { consultadoEm: agora, erro: lido.erro, ...(entrega ? { entregueEm: entrega } : {}) },
+      create: {
+        codigo,
+        consultadoEm: agora,
+        entregueEm: entrega,
+        devolucaoEm: devolucao,
+        voltouEm: volta,
+        erro: lido.erro,
+      },
+      update: {
+        consultadoEm: agora,
+        erro: lido.erro,
+        ...(entrega ? { entregueEm: entrega } : {}),
+        ...(devolucao ? { devolucaoEm: devolucao } : {}),
+        ...(volta ? { voltouEm: volta } : {}),
+      },
     })
     const { count } = await tx.eventoDeRastreio.createMany({
       data: novos.map((e) => ({ ...e, codigoObjeto: codigo })),
@@ -153,16 +172,18 @@ export async function sincronizarRastreios({
     (
       await db.objetoRastreado.findMany({
         where: { codigo: { in: codigos } },
-        select: { codigo: true, entregueEm: true, consultadoEm: true },
+        select: { codigo: true, entregueEm: true, voltouEm: true, consultadoEm: true },
       })
     ).map((o) => [o.codigo, o]),
   )
   const limite = agora().getTime() - INTERVALO_DE_CONSULTA_MS
-  // Nunca consultado primeiro; entregue não volta a ser consultado.
+  // Nunca consultado primeiro; entregue, ou de volta a quem postou, não é mais consultado.
   const fila = codigos
     .filter((c) => {
       const o = conhecidos.get(c)
-      return !o || (!o.entregueEm && (!o.consultadoEm || o.consultadoEm.getTime() < limite))
+      if (!o) return true
+      if (o.entregueEm || o.voltouEm) return false
+      return !o.consultadoEm || o.consultadoEm.getTime() < limite
     })
     .sort(
       (a, b) =>
@@ -198,6 +219,8 @@ export async function sincronizarRastreios({
 export type Rastreamento = {
   codigo: string
   entregueEm: Date | null
+  devolucaoEm: Date | null
+  voltouEm: Date | null
   consultadoEm: Date | null
   erro: string | null
   eventos: {
@@ -207,6 +230,7 @@ export type Rastreamento = {
     local: string | null
     destino: string | null
     entrega: boolean
+    devolucao: boolean
   }[]
 }
 
@@ -223,6 +247,8 @@ export async function rastreamentoDe(
   return {
     codigo: alvo,
     entregueEm: objeto?.entregueEm ?? null,
+    devolucaoEm: objeto?.devolucaoEm ?? null,
+    voltouEm: objeto?.voltouEm ?? null,
     consultadoEm: objeto?.consultadoEm ?? null,
     erro: objeto?.erro ?? null,
     eventos: maisNovosPrimeiro(objeto?.eventos ?? []).map((e) => ({
@@ -232,6 +258,7 @@ export async function rastreamentoDe(
       local: e.local,
       destino: e.destino,
       entrega: ehEntrega(e),
+      devolucao: ehDevolucao(e),
     })),
   }
 }
@@ -242,8 +269,33 @@ export async function rastreamentoDe(
  * tela esperar os Correios.
  */
 export async function atualizarSeVelho(r: Rastreamento | null, agora = new Date()) {
-  if (!r || !correiosConfigurado || r.entregueEm) return
+  if (!r || !correiosConfigurado || r.entregueEm || r.voltouEm) return
   if (r.consultadoEm && r.consultadoEm.getTime() > agora.getTime() - INTERVALO_DE_CONSULTA_MS)
     return
   await gravarConsulta(r.codigo, agora).catch(() => null)
+}
+
+/**
+ * Dos códigos dados, os que os Correios contam como devolução, com as datas.
+ * A chave é o código normalizado, como `normalizarCodigo` devolve.
+ */
+export async function devolucoesDe(
+  codigos: readonly (string | null | undefined)[],
+): Promise<Map<string, { desde: Date; voltouEm: Date | null }>> {
+  const alvos = [...new Set(codigos.map(normalizarCodigo).filter(ehCodigoDosCorreios))]
+  if (!alvos.length) return new Map()
+  const objetos = await db.objetoRastreado.findMany({
+    where: { codigo: { in: alvos }, devolucaoEm: { not: null } },
+    select: { codigo: true, devolucaoEm: true, voltouEm: true },
+  })
+  return new Map(objetos.map((o) => [o.codigo, { desde: o.devolucaoEm!, voltouEm: o.voltouEm }]))
+}
+
+/** Todos os códigos em devolução, para o filtro da Gestão. */
+export async function codigosEmDevolucao(): Promise<string[]> {
+  const objetos = await db.objetoRastreado.findMany({
+    where: { devolucaoEm: { not: null } },
+    select: { codigo: true },
+  })
+  return objetos.map((o) => o.codigo)
 }

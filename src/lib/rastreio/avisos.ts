@@ -1,6 +1,6 @@
 import type { TomDaNotificacao } from '@prisma/client'
 import { formatarDataHora } from '@/lib/datas'
-import { ehEntrega, type EventoLido } from './leitura'
+import { ehDevolucao, ehEntrega, type EventoLido } from './leitura'
 
 /**
  * Os avisos que o rastreio dos Correios gera no sininho.
@@ -18,12 +18,13 @@ import { ehEntrega, type EventoLido } from './leitura'
  * Correios não publicam.
  */
 const PEDE_ACAO =
-  /retirada|retirar|n[aã]o entregue|ausente|endere[cç]o (incorreto|insuficiente|inexistente)|extravi|roubad|devolvid|devolu[cç][aã]o|recusad|tentativa de entrega|n[aã]o procurado|carteiro n[aã]o atendido|aguardando pagamento|fiscaliza|avariad|danificad|sinistro/i
+  /retirada|retirar|n[aã]o entregue|ausente|endere[cç]o (incorreto|insuficiente|inexistente)|extravi|roubad|devolvid|devolu[cç][aã]o|remetente|recusad|tentativa de entrega|n[aã]o procurado|carteiro n[aã]o atendido|aguardando pagamento|fiscaliza|avariad|danificad|sinistro/i
 
 export function tomDoEvento(
   e: Pick<EventoLido, 'codigo' | 'tipo' | 'descricao'>,
 ): TomDaNotificacao {
   if (ehEntrega(e)) return 'entrega'
+  if (ehDevolucao(e)) return 'alerta'
   if (PEDE_ACAO.test(e.descricao)) return 'alerta'
   return 'comum'
 }

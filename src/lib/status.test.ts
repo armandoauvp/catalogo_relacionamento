@@ -15,6 +15,7 @@ import {
   motivosProntos,
   oQueAconteceAgora,
   podeConfirmarRecebimento,
+  podeMarcarDevolvido,
   podeMarcarEntregue,
   precisaDeCompra,
   proximoDepoisDaAprovacao,
@@ -172,8 +173,12 @@ describe('deu problema', () => {
 })
 
 describe('devolvido', () => {
-  it('só é acionável de entregue em diante', () => {
+  it('só é acionável depois que o pacote saiu', () => {
     expect(transicaoPermitida(StatusSolicitacao.entregue, StatusSolicitacao.devolvido)).toBe(true)
+    // Os Correios devolvem o que nunca chegou a ser entregue (Murilo, 10/12/2026).
+    expect(
+      transicaoPermitida(StatusSolicitacao.organizando_envio, StatusSolicitacao.devolvido),
+    ).toBe(true)
     expect(
       transicaoPermitida(StatusSolicitacao.cliente_confirmou, StatusSolicitacao.devolvido),
     ).toBe(false) // cliente_confirmou é terminal
@@ -185,6 +190,15 @@ describe('devolvido', () => {
     expect(validarMudancaDeStatus(StatusSolicitacao.entregue, StatusSolicitacao.devolvido).ok).toBe(
       false,
     )
+  })
+
+  it('a expedição marca só o que saiu, com rastreio', () => {
+    expect(podeMarcarDevolvido('organizando_envio', 'AA123456789BR')).toBe(true)
+    expect(podeMarcarDevolvido('entregue', 'AA123456789BR')).toBe(true)
+    expect(podeMarcarDevolvido('organizando_envio', null)).toBe(false)
+    expect(podeMarcarDevolvido('organizando_envio', '  ')).toBe(false)
+    expect(podeMarcarDevolvido('comprado', 'AA123456789BR')).toBe(false)
+    expect(podeMarcarDevolvido('devolvido', 'AA123456789BR')).toBe(false)
   })
 })
 

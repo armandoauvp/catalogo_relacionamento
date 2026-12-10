@@ -166,7 +166,10 @@ status, e cada status seguinte move a fase (`src/lib/logistica/ponte.ts`):
 
 Devolvido é final: o pacote voltou e o envio terminou. Em "Revisão" ele
 ficaria aberto e atrasado para sempre, sem status seguinte que o movesse. O
-reenvio, quando a área faz, é outra solicitação e outra demanda.
+reenvio, quando a área faz, é outra solicitação e outra demanda. O devolvido
+também conta em Despachados, porque o pacote saiu: hoje ele volta direto de
+"Organizando envio", sem passar por "Entregue". Vindo de "Entregue", o
+lançamento já existe e não se repete.
 
 Ela nasce com o selo "Presente", o código e o cliente no título, os itens e
 uma previsão de 7 dias (15 quando ainda há compra). O endereço não vai para a

@@ -4,8 +4,8 @@ import { pode } from '@/lib/permissions'
 import { formatarBRL, totalDosItens } from '@/lib/money'
 import { formatarData } from '@/lib/datas'
 import { filtroSolicitacoesSchema } from '@/lib/validators/filtros'
-import { whereDaGestao } from '@/lib/solicitacoes-filtradas'
-import { hrefSemFiltro } from '@/lib/filtro-por-grupo'
+import { whereDaGestao, whereEmDevolucao } from '@/lib/solicitacoes-filtradas'
+import { hrefDoGrupo, hrefSemFiltro } from '@/lib/filtro-por-grupo'
 import { FiltrosAtivos, type FiltroAtivo } from '@/components/filtro-por-grupo'
 import {
   ROTULO_STATUS,
@@ -115,8 +115,10 @@ export default async function AdminSolicitacoesPage({
     params.produtoId ||
     params.status ||
     params.fila ||
-    params.rota,
+    params.rota ||
+    params.devolucao,
   )
+  const emDevolucao = await db.solicitacao.count({ where: await whereEmDevolucao() })
 
   // O que o clique nos grupos da tabela ligou, com o "×" de cada um.
   const caminho = '/admin/solicitacoes'
@@ -153,6 +155,11 @@ export default async function AdminSolicitacoesPage({
       coluna: 'Rota',
       valor: filtro.rota,
       semEle: hrefSemFiltro(caminho, params, 'rota'),
+    },
+    filtro.devolucao && {
+      coluna: 'Correios',
+      valor: 'em devolução',
+      semEle: hrefSemFiltro(caminho, params, 'devolucao'),
     },
   ].filter((f): f is FiltroAtivo => Boolean(f))
 
@@ -261,6 +268,32 @@ export default async function AdminSolicitacoesPage({
             </LinkDeFiltro>
           )
         })}
+        {emDevolucao > 0 || filtro.devolucao ? (
+          <LinkDeFiltro
+            href={
+              (filtro.devolucao
+                ? hrefSemFiltro(caminho, params, 'devolucao')
+                : hrefDoGrupo(caminho, params, 'devolucao', '1')) as Route
+            }
+            aria-current={filtro.devolucao ? 'page' : undefined}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+              filtro.devolucao
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-input bg-background hover:bg-accent',
+            )}
+          >
+            Em devolução nos Correios
+            <span
+              className={cn(
+                'tabular-nums',
+                filtro.devolucao ? 'text-primary-foreground/80' : 'text-destructive',
+              )}
+            >
+              {emDevolucao}
+            </span>
+          </LinkDeFiltro>
+        ) : null}
       </nav>
 
       <div data-tour="filtros-gestao">

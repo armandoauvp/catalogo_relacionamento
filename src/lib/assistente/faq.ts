@@ -205,6 +205,16 @@ export const FAQ: ItemDaFaq[] = [
     termos: ['rastreamento', 'codigo', 'correios', 'transportadora', 'entrega', 'envio'],
   },
   {
+    id: 'devolvido-ao-remetente',
+    pergunta: 'Os Correios devolveram o pacote. Como marco?',
+    resposta:
+      'A Expedição reconhece sozinha a devolução no histórico dos Correios ("devolvido ao remetente", "em devolução", "entregue ao remetente"): o pedido ganha o selo "Em devolução" e aparece no filtro "Em devolução". O status não muda sozinho: confira e clique em "Marcar como devolvido", no bloco de rastreio. Vale também para o pedido que nunca chegou a ser entregue. Na Gestão, a pilha "Em devolução nos Correios" mostra os mesmos pedidos.',
+    href: '/expedicao?devolucao=1',
+    rotuloDoLink: 'Ver os pedidos em devolução',
+    exige: 'expedicao.registrarRastreio',
+    termos: ['devolucao', 'devolvido', 'remetente', 'voltou', 'retorno', 'correios', 'rastreio'],
+  },
+  {
     id: 'rastreio-travado',
     pergunta: 'Por que não consigo mudar o rastreio na Expedição?',
     resposta:

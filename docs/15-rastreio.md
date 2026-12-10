@@ -17,17 +17,30 @@ Tiny só devolve o código e o link.
 - **Rastreio não muda status.** O evento de entrega dos Correios só acende um
   aviso ("Os Correios registraram a entrega em..."); quem marca "entregue" é a
   expedição, como sempre (`marcarEntregue`).
+- **Devolução ao remetente é lida no texto do evento** (Murilo, 10/12/2026).
+  A API não tem status de devolução: ela só aparece como "devolvido ao
+  remetente", "em devolução" ou "entregue ao remetente". `ehDevolucao`
+  reconhece o texto ("será devolvido", o prazo de retirada, não conta), e o
+  objeto guarda o primeiro evento (`devolucao_em`) e a volta a quem postou
+  (`voltou_em`). Na Expedição, o pedido ganha o selo "Em devolução" ou "Voltou
+  ao remetente", o filtro "Em devolução" e o botão **Marcar como devolvido**
+  (`marcarDevolvido`, só com rastreio); a Gestão tem a pilha "Em devolução nos
+  Correios". Como a entrega, o status só muda quando alguém marca.
+- **"Entregue ao remetente" não é entrega.** Os Correios usam a mesma baixa
+  (`BDE`, `BDI`, `BDR`) com o tipo 23 no lugar do 01. Antes ela era lida como
+  entrega ao cliente; a migration `20261210120000_devolucao_no_rastreio`
+  recalculou os objetos gravados.
 - **Só Correios.** Código no formato `AA123456789BR`. Outras transportadoras
   (Total Express) ficam só com o código e o link.
 - **Só se soma.** Cada consulta grava os eventos novos
   (`eventos_de_rastreio`, único por objeto + data + código + tipo). Objeto
-  entregue não é mais consultado.
+  entregue, ou de volta a quem postou, não é mais consultado.
 - **Quando consulta:** no agendador do Tiny (`/api/tiny/cron`), no botão
   "Atualizar rastreios" da tela do Tiny e, quando alguém abre a tela com o
   histórico com mais de uma hora, logo depois da resposta, sem a tela esperar.
 - **Credenciais só no servidor**, nunca no banco nem no navegador.
 
-Código em `src/lib/rastreio/`: `leitura.ts` (formato da resposta, entrega),
+Código em `src/lib/rastreio/`: `leitura.ts` (formato da resposta, entrega e devolução),
 `correios.ts` (token e consulta), `sincronizar.ts` (o que consultar e gravar).
 
 ## Ligar

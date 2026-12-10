@@ -10,10 +10,13 @@ describe('o presente entregue conta como despachado', () => {
     expect(despachoDoPresente('cliente_confirmou', itens)).toBe(3)
   })
 
-  it('nenhum outro status lança, devolvido inclusive', () => {
-    const outros = Object.values(StatusSolicitacao).filter(
-      (s) => s !== 'entregue' && s !== 'cliente_confirmou',
-    )
+  it('devolvido também saiu: lança, e o banco impede lançar duas vezes', () => {
+    expect(despachoDoPresente('devolvido', itens)).toBe(3)
+  })
+
+  it('nenhum outro status lança', () => {
+    const lancam: StatusSolicitacao[] = ['entregue', 'cliente_confirmou', 'devolvido']
+    const outros = Object.values(StatusSolicitacao).filter((s) => !lancam.includes(s))
     for (const status of outros) expect(despachoDoPresente(status, itens), status).toBeNull()
   })
 

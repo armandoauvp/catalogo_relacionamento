@@ -20,6 +20,7 @@ import {
   ehChegadaDoItem,
   ehPassoDeCompra,
   podeConfirmarRecebimento,
+  podeMarcarDevolvido,
   podeMarcarEntregue,
   precisaDeCompra,
   validarMudancaDeStatus,
@@ -376,6 +377,40 @@ export async function marcarEntregue(solicitacaoId: string): Promise<ResultadoDa
     }
 
     await gravarMudancaDeStatus(usuario.id, solicitacao, StatusSolicitacao.entregue)
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
+/**
+ * Dá o pacote como devolvido, pela fila da expedição, quando os Correios o
+ * devolveram ao remetente. Como a entrega: o rastreio sinaliza, uma pessoa
+ * marca, e a expedição não mexe em nenhum outro status por aqui.
+ */
+export async function marcarDevolvido(solicitacaoId: string): Promise<ResultadoDaAction> {
+  try {
+    const usuario = await autorizarAction('expedicao.registrarRastreio')
+
+    const solicitacao = await db.solicitacao.findUnique({
+      where: { id: solicitacaoId },
+      select: { id: true, status: true, rastreio: true },
+    })
+    if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
+
+    if (!podeMarcarDevolvido(solicitacao.status, solicitacao.rastreio)) {
+      return {
+        ok: false,
+        erro: 'Só dá para marcar como devolvido o pedido que já saiu, com rastreio.',
+      }
+    }
+
+    await gravarMudancaDeStatus(
+      usuario.id,
+      solicitacao,
+      StatusSolicitacao.devolvido,
+      'Devolvido ao remetente pelos Correios.',
+    )
     return { ok: true, dados: undefined }
   } catch (e) {
     return comoErro(e)

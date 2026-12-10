@@ -193,6 +193,9 @@ export function DetalheDaSolicitacao({
           rastreio={solicitacao.rastreio}
           transportadora={solicitacao.transportadora}
           aindaNaoEntregue={solicitacao.status === 'organizando_envio'}
+          aindaNaoDevolvido={
+            solicitacao.status === 'organizando_envio' || solicitacao.status === 'entregue'
+          }
         />
 
         <Card>
@@ -289,11 +292,14 @@ function CartaoDeRastreio({
   rastreio,
   transportadora,
   aindaNaoEntregue,
+  aindaNaoDevolvido,
 }: {
   rastreio: string | null
   transportadora: string | null
   /** O status ainda não diz entregue: a entrega dos Correios vira aviso. */
   aindaNaoEntregue: boolean
+  /** O pacote saiu e ninguém marcou a devolução: a dos Correios vira aviso. */
+  aindaNaoDevolvido: boolean
 }) {
   return (
     <Card>
@@ -306,7 +312,11 @@ function CartaoDeRastreio({
             {/* `select-all`: o código é copiado para o site da transportadora. */}
             <p className="font-medium tracking-wide tabular-nums select-all">{rastreio}</p>
             {transportadora ? <p className="text-muted-foreground mt-1">{transportadora}</p> : null}
-            <HistoricoDoRastreio codigo={rastreio} avisarEntrega={aindaNaoEntregue} />
+            <HistoricoDoRastreio
+              codigo={rastreio}
+              avisarEntrega={aindaNaoEntregue}
+              avisarDevolucao={aindaNaoDevolvido}
+            />
             <p className="text-muted-foreground mt-3 border-t pt-3 text-xs">
               O status desta tela muda quando alguém confirma a entrega aqui dentro.
             </p>

@@ -1,5 +1,5 @@
 import { after } from 'next/server'
-import { ArrowDownCircle, CheckCircle2 } from 'lucide-react'
+import { ArrowDownCircle, CheckCircle2, Undo2 } from 'lucide-react'
 import { formatarData, formatarDataHora, formatarHora } from '@/lib/datas'
 import { atualizarSeVelho, rastreamentoDe } from '@/lib/rastreio/sincronizar'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 export async function HistoricoDoRastreio({
   codigo,
   avisarEntrega = false,
+  avisarDevolucao = false,
 }: {
   codigo: string | null | undefined
   /**
@@ -23,6 +24,8 @@ export async function HistoricoDoRastreio({
    * vira um aviso, porque rastreio não muda status, quem marca é uma pessoa.
    */
   avisarEntrega?: boolean
+  /** O pacote saiu e não foi marcado como devolvido: a devolução também vira aviso. */
+  avisarDevolucao?: boolean
 }) {
   const r = await rastreamentoDe(codigo)
   if (!r) return null
@@ -40,7 +43,25 @@ export async function HistoricoDoRastreio({
 
   return (
     <div className="mt-3 border-t pt-3">
-      {avisarEntrega && r.entregueEm ? (
+      {avisarDevolucao && r.devolucaoEm ? (
+        <p
+          role="status"
+          className="border-error/40 bg-error/10 mb-3 rounded-md border px-3 py-2 text-sm"
+        >
+          {r.voltouEm ? (
+            <>
+              <span className="font-medium">Os Correios entregaram de volta ao remetente</span> em{' '}
+              {formatarDataHora(r.voltouEm)}.
+            </>
+          ) : (
+            <>
+              <span className="font-medium">Os Correios estão devolvendo ao remetente</span> desde{' '}
+              {formatarDataHora(r.devolucaoEm)}.
+            </>
+          )}{' '}
+          O status muda quando a expedição marcar como devolvido.
+        </p>
+      ) : avisarEntrega && r.entregueEm ? (
         <p
           role="status"
           className="border-success/40 bg-success/10 mb-3 rounded-md border px-3 py-2 text-sm"
@@ -57,6 +78,8 @@ export async function HistoricoDoRastreio({
           <li key={e.id} className="flex gap-3 text-sm">
             {e.entrega ? (
               <CheckCircle2 className="text-success mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            ) : e.devolucao ? (
+              <Undo2 className="text-error mt-0.5 size-5 shrink-0" aria-hidden="true" />
             ) : (
               <ArrowDownCircle
                 className="text-muted-foreground/60 mt-0.5 size-5 shrink-0"
@@ -72,7 +95,15 @@ export async function HistoricoDoRastreio({
               {formatarHora(e.ocorridoEm)}
             </time>
             <div className="min-w-0">
-              <p className={cn('font-medium', e.entrega && 'text-success')}>{e.descricao}</p>
+              <p
+                className={cn(
+                  'font-medium',
+                  e.entrega && 'text-success',
+                  e.devolucao && 'text-error',
+                )}
+              >
+                {e.descricao}
+              </p>
               {e.local ? <p className="text-muted-foreground text-xs">{e.local}</p> : null}
               {e.destino ? <p className="text-muted-foreground text-xs">Para {e.destino}</p> : null}
             </div>

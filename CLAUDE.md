@@ -185,7 +185,10 @@ Coisas que o código já garante e que não devem ser afrouxadas:
 
 - **Rastreio não muda status.** Gravar o código diz que saiu; "entregue" é
   decisão de quem acompanha. Quem opera a expedição, Logística inclusive, marca
-  por `marcarEntregue`, só com rastreio; nenhum outro status passa por ali.
+  por `marcarEntregue` e `marcarDevolvido`, só com rastreio; nenhum outro status
+  passa por ali. A devolução dos Correios só existe no texto do evento
+  (`ehDevolucao`), vira selo e filtro, e "entregue ao remetente" (baixa de
+  tipo 23) nunca conta como entrega (Murilo, 10/12/2026).
   O que já saiu (rastreio, ou o Tiny em "Enviado") aparece com o selo
   "Enviado" e sai da pilha a separar (`saiuParaEntrega`), sem mudar o status.
   O rastreio que veio do Tiny só se corrige lá (`rastreioVeioDoTiny`): a tela

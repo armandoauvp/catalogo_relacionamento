@@ -943,6 +943,12 @@ model ObjetoRastreado {
   /// O último evento de entrega lido dos Correios. Depois dele, o objeto não é
   /// mais consultado. Não muda o status da solicitação: quem marca é uma pessoa.
   entregueEm   DateTime? @map("entregue_em")
+  /// O primeiro evento de devolução ("devolvido ao remetente", "em devolução").
+  /// A API não tem status de devolução: ela só aparece no texto do evento.
+  /// Também não muda o status: quem marca "Devolvido" é uma pessoa.
+  devolucaoEm  DateTime? @map("devolucao_em")
+  /// O pacote chegou de volta a quem postou. Depois disto, não é mais consultado.
+  voltouEm     DateTime? @map("voltou_em")
   consultadoEm DateTime? @map("consultado_em")
   /// A última recusa dos Correios ("objeto não encontrado"), para a tela dizer.
   erro         String?

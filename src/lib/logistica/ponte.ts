@@ -103,13 +103,15 @@ export function demandaDoPresente(
 
 /**
  * O presente entregue já conta como despachado: a quantidade de peças do
- * pedido. Devolvido não lança: ele só chega depois de "Entregue", que já lançou.
+ * pedido. O devolvido também saiu da Logística: hoje ele volta direto de
+ * "Organizando envio", sem passar por "Entregue". Vindo de "Entregue", o
+ * lançamento já existe e não se repete.
  */
 export function despachoDoPresente(
   status: StatusSolicitacao,
   itens: readonly { quantidade: number }[],
 ): number | null {
-  if (status !== 'entregue' && status !== 'cliente_confirmou') return null
+  if (status !== 'entregue' && status !== 'cliente_confirmou' && status !== 'devolvido') return null
   const total = itens.reduce((soma, i) => soma + i.quantidade, 0)
   return total > 0 ? total : null
 }
@@ -218,7 +220,10 @@ async function lancarDespachoDoPresente(
       demandaId,
       quantidade,
       enviadoEm: fimDoDiaLocal(formatarISO(agora))!,
-      observacao: 'Lançado ao entregar o presente',
+      observacao:
+        status === 'devolvido'
+          ? 'Lançado ao marcar o presente como devolvido'
+          : 'Lançado ao entregar o presente',
       registradoPor,
     },
   })

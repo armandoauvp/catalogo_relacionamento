@@ -6,7 +6,8 @@ import { OrigemProduto, StatusSolicitacao } from '@prisma/client'
  * O fluxo feliz é linear. Fora dele existem três regras:
  *
  * - `deu_problema` pode ser acionado a partir de qualquer status vivo;
- * - `devolvido` só a partir de `entregue` em diante;
+ * - `devolvido` só depois que o pacote saiu: de `organizando_envio` (o que os
+ *   Correios devolveram sem entregar) em diante;
  * - de `deu_problema` a solicitação volta para qualquer status anterior do
  *   fluxo linear, ou é cancelada;
  * - de qualquer etapa viva do fluxo linear o Admin volta direto para uma
@@ -44,8 +45,13 @@ const ATALHOS: Partial<Record<StatusSolicitacao, readonly StatusSolicitacao[]>> 
   [StatusSolicitacao.aguardando_aprovacao]: [StatusSolicitacao.organizando_envio],
 }
 
-/** Status a partir dos quais uma devolução faz sentido. */
+/**
+ * Status a partir dos quais uma devolução faz sentido. O pacote que os
+ * Correios devolvem quase nunca chegou a ser entregue: ele volta de
+ * "Organizando envio" (Murilo, 10/12/2026).
+ */
 const A_PARTIR_DE_ENTREGUE: readonly StatusSolicitacao[] = [
+  StatusSolicitacao.organizando_envio,
   StatusSolicitacao.entregue,
   StatusSolicitacao.cliente_confirmou,
 ] as const
@@ -208,7 +214,7 @@ export function transicoesPermitidas(atual: StatusSolicitacao): StatusSolicitaca
   // "Deu problema" é acionável de qualquer status vivo.
   proximos.push(StatusSolicitacao.deu_problema)
 
-  // "Devolvido" só a partir de entregue.
+  // "Devolvido" só depois que o pacote saiu.
   if (A_PARTIR_DE_ENTREGUE.includes(atual)) {
     proximos.push(StatusSolicitacao.devolvido)
   }
@@ -248,6 +254,17 @@ export function ehChegadaDoItem(atual: StatusSolicitacao, novo: StatusSolicitaca
  */
 export function podeMarcarEntregue(status: StatusSolicitacao, rastreio: string | null): boolean {
   return status === StatusSolicitacao.organizando_envio && Boolean(rastreio)
+}
+
+/**
+ * Quando a expedição pode dar o pacote como devolvido: depois que saiu, com
+ * rastreio para dizer que saiu, e antes de alguém já ter marcado.
+ */
+export function podeMarcarDevolvido(status: StatusSolicitacao, rastreio: string | null): boolean {
+  return (
+    (status === StatusSolicitacao.organizando_envio || status === StatusSolicitacao.entregue) &&
+    Boolean(rastreio?.trim())
+  )
 }
 
 /**

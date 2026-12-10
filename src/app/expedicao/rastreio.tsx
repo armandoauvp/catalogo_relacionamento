@@ -3,13 +3,13 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { StatusSolicitacao } from '@prisma/client'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, Loader2, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { marcarEntregue, registrarRastreio } from '@/lib/actions/solicitacoes'
+import { marcarDevolvido, marcarEntregue, registrarRastreio } from '@/lib/actions/solicitacoes'
 import { formatarDataHora } from '@/lib/datas'
-import { podeMarcarEntregue } from '@/lib/status'
+import { podeMarcarDevolvido, podeMarcarEntregue } from '@/lib/status'
 
 /**
  * Rastreio do pedido.
@@ -30,6 +30,7 @@ export function Rastreio({
   rastreio,
   transportadora,
   entregueNosCorreiosEm = null,
+  devolucao = null,
   doTiny = false,
 }: {
   solicitacaoId: string
@@ -38,6 +39,8 @@ export function Rastreio({
   transportadora: string | null
   /** A entrega que os Correios registraram, em ISO; só um aviso para quem marca. */
   entregueNosCorreiosEm?: string | null
+  /** A devolução que os Correios registraram, em ISO; também só um aviso. */
+  devolucao?: { desde: string; voltouEm: string | null } | null
   /** O código veio do Tiny: fica só para leitura, e se corrige lá. */
   doTiny?: boolean
 }) {
@@ -50,7 +53,9 @@ export function Rastreio({
   const [transporte, setTransporte] = useState(transportadora ?? '')
 
   const mudou = codigo !== (rastreio ?? '') || transporte !== (transportadora ?? '')
-  const podeEntregar = podeMarcarEntregue(status, rastreio)
+  // Em devolução, o botão de entregue some: o pacote está voltando.
+  const podeDevolver = Boolean(devolucao) && podeMarcarDevolvido(status, rastreio)
+  const podeEntregar = !devolucao && podeMarcarEntregue(status, rastreio)
 
   function salvar() {
     setErro(null)
@@ -62,6 +67,15 @@ export function Rastreio({
       })
       if (!r.ok) return setErro(r.erro)
       setSalvo(true)
+      router.refresh()
+    })
+  }
+
+  function devolver() {
+    setErro(null)
+    iniciar(async () => {
+      const r = await marcarDevolvido(solicitacaoId)
+      if (!r.ok) return setErro(r.erro)
       router.refresh()
     })
   }
@@ -124,7 +138,34 @@ export function Rastreio({
             Marcar como entregue
           </Button>
         ) : null}
+
+        {podeDevolver ? (
+          <Button variant="outline" onClick={devolver} disabled={salvando}>
+            <Undo2 aria-hidden="true" />
+            Marcar como devolvido
+          </Button>
+        ) : null}
       </div>
+
+      {devolucao ? (
+        <p
+          role="status"
+          className="border-error/40 bg-error/10 mt-2 rounded-md border px-3 py-2 text-sm"
+        >
+          {devolucao.voltouEm ? (
+            <>
+              <span className="font-medium">Os Correios entregaram de volta ao remetente</span> em{' '}
+              {formatarDataHora(new Date(devolucao.voltouEm))}.
+            </>
+          ) : (
+            <>
+              <span className="font-medium">Os Correios estão devolvendo ao remetente</span> desde{' '}
+              {formatarDataHora(new Date(devolucao.desde))}.
+            </>
+          )}{' '}
+          {podeDevolver ? 'O status muda quando alguém marcar como devolvido.' : null}
+        </p>
+      ) : null}
 
       {podeEntregar && entregueNosCorreiosEm ? (
         <p role="status" className="text-success mt-2 text-sm font-medium">

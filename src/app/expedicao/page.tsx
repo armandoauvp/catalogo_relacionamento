@@ -1,6 +1,6 @@
 import { exigirPermissao } from '@/lib/auth-guards'
 import { chegaSemConferirSku, pode } from '@/lib/permissions'
-import { AlertTriangle, ChevronRight } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Undo2 } from 'lucide-react'
 import {
   chegouAgora,
   diasDesde,
@@ -34,6 +34,7 @@ import { codigoDaSituacao } from '@/lib/tiny/leitura'
 import { BotaoConcluir, BotaoFecharExpedicao } from '@/app/tiny/acoes-da-fila'
 import { SeloDoPedido } from '@/app/tiny/selo-do-pedido'
 import { normalizarCodigo } from '@/lib/rastreio/leitura'
+import { codigosEmDevolucao, devolucoesDe } from '@/lib/rastreio/sincronizar'
 import { Rastreio } from './rastreio'
 import { Chegou } from './chegou'
 import { CartaDoPedido } from './carta-do-pedido'
@@ -109,7 +110,9 @@ export default async function ExpedicaoPage({
   const semConferirSku = recebeItem && chegaSemConferirSku(usuario.email)
   const operaTiny = pode(usuario.perfil, 'tiny.operar')
   const params = await searchParams
-  const incluirEnviadas = params.enviadas === '1'
+  // O que os Correios devolveram já saiu: o recorte precisa dos enviados.
+  const soDevolucao = params.devolucao === '1'
+  const incluirEnviadas = params.enviadas === '1' || soDevolucao
   const caminho = '/expedicao'
 
   // O clique no status, no consultor ou na origem do item recorta os cartões;
@@ -122,10 +125,24 @@ export default async function ExpedicaoPage({
     ativo: valorDoFiltro(params, chave) === valor,
   })
 
-  const [pedidos, aCaminho] = await Promise.all([
+  const [pedidos, aCaminho, emDevolucao] = await Promise.all([
     filaDeExpedicao({ incluirEnviadas }),
     itensACaminho(),
+    // Conta à parte: o botão aparece mesmo com a fila mostrando só o que falta enviar.
+    codigosEmDevolucao().then((codigos) =>
+      codigos.length
+        ? db.solicitacao.count({
+            where: {
+              status: { in: ['organizando_envio', 'entregue'] },
+              rastreio: { in: codigos, mode: 'insensitive' },
+            },
+          })
+        : 0,
+    ),
   ])
+  // A devolução que os Correios contam vira selo e aviso; quem marca é uma pessoa.
+  const devolucoes = await devolucoesDe(pedidos.map((p) => p.rastreio))
+  const devolucaoDe = (rastreio: string | null) => devolucoes.get(normalizarCodigo(rastreio))
   const agora = new Date()
   const aSeparar = pedidos.filter((p) => p.status !== 'entregue' && !saiuParaEntrega(p))
   const pecas = pecasASeparar(aSeparar)
@@ -180,11 +197,17 @@ export default async function ExpedicaoPage({
 
   const listados = pedidos.filter(
     (p) =>
+      (!soDevolucao || devolucaoDe(p.rastreio)) &&
       (!status || p.status === status) &&
       (!consultor || p.consultor === consultor) &&
       (!item || p.itens.some((i) => i.jaEmEstoque === (item === 'estoque'))),
   )
   const filtrosAtivos: FiltroAtivo[] = [
+    soDevolucao && {
+      coluna: 'Correios',
+      valor: 'em devolução',
+      semEle: hrefSemFiltro(caminho, params, 'devolucao'),
+    },
     status && {
       coluna: 'Status',
       valor: ROTULO_STATUS[status],
@@ -247,19 +270,44 @@ export default async function ExpedicaoPage({
         {/* Âncora crua recarregava o documento inteiro a cada troca, e a fila
             piscava em branco. É filtro da mesma tela, não navegação. */}
         <Button variant={incluirEnviadas ? 'outline' : 'secondary'} asChild>
-          <LinkDeFiltro href={hrefSemFiltro(caminho, params, 'enviadas') as Route}>
+          <LinkDeFiltro
+            href={hrefSemFiltro(caminho, { ...params, devolucao: undefined }, 'enviadas') as Route}
+          >
             Só o que falta enviar
           </LinkDeFiltro>
         </Button>
-        <Button variant={incluirEnviadas ? 'secondary' : 'outline'} asChild>
+        <Button variant={incluirEnviadas && !soDevolucao ? 'secondary' : 'outline'} asChild>
           <LinkDeFiltro
             href={
-              hrefDoGrupo(caminho, { ...params, enviadas: undefined }, 'enviadas', '1') as Route
+              hrefDoGrupo(
+                caminho,
+                { ...params, enviadas: undefined, devolucao: undefined },
+                'enviadas',
+                '1',
+              ) as Route
             }
           >
             Incluir já enviados
           </LinkDeFiltro>
         </Button>
+        {emDevolucao > 0 || soDevolucao ? (
+          <Button variant={soDevolucao ? 'secondary' : 'outline'} asChild>
+            <LinkDeFiltro
+              href={
+                hrefDoGrupo(
+                  caminho,
+                  { ...params, enviadas: undefined, devolucao: undefined },
+                  'devolucao',
+                  '1',
+                ) as Route
+              }
+            >
+              <Undo2 aria-hidden="true" />
+              Em devolução
+              <span className="tabular-nums">({emDevolucao})</span>
+            </LinkDeFiltro>
+          </Button>
+        ) : null}
       </div>
 
       <FiltrosAtivos
@@ -287,6 +335,13 @@ export default async function ExpedicaoPage({
                     {pedido.codigo}
                     {pedido.teste ? <Badge variant="warning">teste</Badge> : null}
                     {chegouAgora(pedido, agora) ? <Badge variant="info">Novo</Badge> : null}
+                    {devolucaoDe(pedido.rastreio) ? (
+                      <Badge variant="error">
+                        {devolucaoDe(pedido.rastreio)!.voltouEm
+                          ? 'Voltou ao remetente'
+                          : 'Em devolução'}
+                      </Badge>
+                    ) : null}
                   </CardTitle>
                   <p className="text-muted-foreground mt-1 text-sm">
                     {formatarData(pedido.data)} ·{' '}
@@ -396,6 +451,15 @@ export default async function ExpedicaoPage({
                           ?.toISOString() ?? null
                       }
                       transportadora={pedido.transportadora}
+                      devolucao={
+                        devolucaoDe(pedido.rastreio)
+                          ? {
+                              desde: devolucaoDe(pedido.rastreio)!.desde.toISOString(),
+                              voltouEm:
+                                devolucaoDe(pedido.rastreio)!.voltouEm?.toISOString() ?? null,
+                            }
+                          : null
+                      }
                       doTiny={rastreioVeioDoTiny(pedido.rastreio, noTiny.get(pedido.id)?.rastreio)}
                     />
                   </div>

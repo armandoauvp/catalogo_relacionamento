@@ -16,6 +16,12 @@ describe('tom do aviso do rastreio', () => {
     expect(tomDoEvento(evento('x', { codigo: 'BDE', tipo: '01' }))).toBe('entrega')
   })
 
+  it('a volta ao remetente é alerta, não entrega, mesmo com a baixa da entrega', () => {
+    expect(tomDoEvento(evento('Objeto entregue ao remetente', { codigo: 'BDE', tipo: '23' }))).toBe(
+      'alerta',
+    )
+  })
+
   it('o que pede ação vem em destaque', () => {
     for (const d of [
       'Objeto aguardando retirada no endereço indicado',
@@ -23,6 +29,7 @@ describe('tom do aviso do rastreio', () => {
       'Objeto não entregue - endereço incorreto',
       'Objeto extraviado',
       'Objeto devolvido ao remetente',
+      'Objeto entregue ao remetente',
       'Tentativa de entrega não efetuada',
       'Objeto roubado',
     ]) {
