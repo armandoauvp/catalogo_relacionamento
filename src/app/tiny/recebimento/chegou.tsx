@@ -62,7 +62,7 @@ export function Chegou({
         <div className="text-left whitespace-normal">
           <p className="text-sm leading-relaxed">
             O item entra no estoque do Tiny. Se for o último comprado do pedido, o pedido vai para
-            &quot;Pronto para processar&quot;, aqui na Expedição, e vira pedido no Tiny. Confirme só
+            &quot;Pronto para processar&quot;, na Expedição, e vira pedido no Tiny. Confirme só
             com o item na mão, conferido.
           </p>
 
