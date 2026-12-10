@@ -77,7 +77,7 @@ export function PassoDaFila({
               {erro}
             </p>
           ) : null}
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => setAberto(false)}>
               Voltar
             </Button>
@@ -176,7 +176,7 @@ export function CancelarNaFila({
               {erro}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setAberto(false)}>
               Voltar
             </Button>

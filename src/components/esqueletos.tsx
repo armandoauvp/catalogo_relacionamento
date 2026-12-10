@@ -30,7 +30,7 @@ export function EsqueletoDeCabecalho({
 }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="max-w-full min-w-0">
         {comSobrancelha ? <Skeleton className="mb-2 h-3 w-24" /> : null}
         {/* h-9 = altura do <h1> em text-3xl */}
         <Skeleton className="h-9 w-56" />

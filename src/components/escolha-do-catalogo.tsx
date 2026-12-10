@@ -94,13 +94,13 @@ export function BarraDaEscolha() {
       <p className="text-sm font-medium" aria-live="polite">
         {quantos} {quantos === 1 ? 'presente escolhido' : 'presentes escolhidos'}
       </p>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={() => gravar([])}>
           Limpar
         </Button>
         <Button size="sm" asChild>
           <Link href={hrefDaSolicitacao(escolhidos) as Route}>
-            Continuar na solicitação
+            Continuar<span className="max-sm:hidden"> na solicitação</span>
             <ArrowRight aria-hidden="true" />
           </Link>
         </Button>

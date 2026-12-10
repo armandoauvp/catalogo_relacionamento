@@ -205,14 +205,14 @@ function LinhaDaTrilha({
               href={d.clickupUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-primary-emphasis inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"
+              className="hover:text-primary-emphasis inline-flex min-w-0 items-center gap-1 font-medium wrap-anywhere underline-offset-4 hover:underline"
             >
               {d.titulo}
               <ExternalLink className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
               <span className="sr-only">(abre no ClickUp)</span>
             </a>
           ) : (
-            <span className="font-medium">{d.titulo}</span>
+            <span className="font-medium wrap-anywhere">{d.titulo}</span>
           )}
 
           {verObservacoes && d.observacoes ? (

@@ -210,7 +210,9 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
         <section className="bg-card h-fit space-y-4 rounded-lg border p-5 text-sm">
           <div>
             <h2 className="font-display mb-2 text-lg font-semibold">Contato</h2>
-            <p>{cliente.email ?? <span className="text-muted-foreground">Sem e-mail</span>}</p>
+            <p className="wrap-anywhere">
+              {cliente.email ?? <span className="text-muted-foreground">Sem e-mail</span>}
+            </p>
             <p className="tabular-nums">
               {cliente.telefone ? formatarTelefone(cliente.telefone) : null}
             </p>

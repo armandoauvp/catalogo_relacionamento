@@ -374,7 +374,7 @@ export default async function ExpedicaoPage({
                   </address>
 
                   {pedido.observacoes ? (
-                    <p className="text-muted-foreground mt-3 border-t pt-3 text-xs whitespace-pre-wrap">
+                    <p className="text-muted-foreground mt-3 border-t pt-3 text-xs wrap-anywhere whitespace-pre-wrap">
                       {pedido.observacoes}
                     </p>
                   ) : null}

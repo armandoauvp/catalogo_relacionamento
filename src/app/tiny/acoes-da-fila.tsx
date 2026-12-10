@@ -272,7 +272,7 @@ function BotaoDePasso({
         <p className="text-muted-foreground mt-2 text-sm">
           No Tiny o pedido só anda para a frente: depois de confirmar, isto não se desfaz aqui.
         </p>
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmando(false)}>
             Voltar
           </Button>

@@ -157,7 +157,9 @@ export function DetalheDaSolicitacao({
                 <p className="text-muted-foreground font-ui mb-1.5 text-xs font-semibold tracking-[0.1em] uppercase">
                   Observações internas
                 </p>
-                <p className="text-sm whitespace-pre-wrap">{solicitacao.observacoes}</p>
+                <p className="text-sm wrap-anywhere whitespace-pre-wrap">
+                  {solicitacao.observacoes}
+                </p>
               </div>
             ) : null}
           </CardContent>

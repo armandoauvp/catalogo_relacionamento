@@ -272,6 +272,7 @@ export function PorFornecedor({
 
       {/* A barra da seleção: fixa embaixo, só com algo marcado, acima do botão
           da Caixinha, que ocupa o canto inferior direito. */}
+      {opera && escolhidos.length > 0 ? <div aria-hidden="true" className="h-24" /> : null}
       {opera && escolhidos.length > 0 ? (
         <div className="bg-card fixed inset-x-3 bottom-28 z-40 mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 shadow-[0_18px_40px_-18px_rgba(11,41,5,0.45)] sm:inset-x-6">
           <p className="text-sm font-medium">
@@ -296,7 +297,7 @@ export function PorFornecedor({
         titulo="Marcar como comprados?"
         descricao={`${escolhidos.length} ${escolhidos.length === 1 ? 'item' : 'itens'}`}
       >
-        <div className="text-left whitespace-normal">
+        <div>
           <p className="text-sm leading-relaxed">
             Cada item fica registrado como comprado por você. A solicitação que tiver todos os itens
             comprados vai para &quot;Comprado&quot; e espera a Logística confirmar a chegada.
@@ -306,7 +307,7 @@ export function PorFornecedor({
               {erro}
             </p>
           ) : null}
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => setConfirmando(false)}>
               Voltar
             </Button>

@@ -178,7 +178,7 @@ function Detalhe({
                   : p.clienteDados.cpfCnpj}
               </p>
             ) : null}
-            {p.clienteDados.email ? <p>{p.clienteDados.email}</p> : null}
+            {p.clienteDados.email ? <p className="wrap-anywhere">{p.clienteDados.email}</p> : null}
             {p.clienteDados.fone ? <p className="tabular-nums">{p.clienteDados.fone}</p> : null}
             <p className="text-muted-foreground mt-2">
               {enderecoEmUmaLinha(p.clienteDados.endereco) || 'Sem endereço'}

@@ -107,7 +107,7 @@ export default async function CatalogoPage({
         <Input
           name="busca"
           defaultValue={busca}
-          placeholder="Buscar por nome ou descrição"
+          placeholder="Buscar presente"
           aria-label="Buscar no catálogo"
           className="w-full max-w-xs flex-1"
         />

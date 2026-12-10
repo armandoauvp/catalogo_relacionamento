@@ -70,7 +70,7 @@ export function Dica({
       <span
         role="tooltip"
         id={id}
-        className="bg-popover text-popover-foreground pointer-events-none fixed inset-x-4 bottom-4 z-30 translate-y-1 rounded-lg border p-3 text-left text-xs leading-relaxed whitespace-pre-wrap opacity-0 shadow-lg transition-[opacity,transform] duration-150 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-1/2 sm:mb-2 sm:w-72 sm:-translate-x-1/2"
+        className="bg-popover text-popover-foreground pointer-events-none fixed inset-x-4 bottom-28 z-30 translate-y-1 rounded-lg border p-3 text-left text-xs leading-relaxed whitespace-pre-wrap opacity-0 shadow-lg transition-[opacity,transform] duration-150 group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 sm:absolute sm:inset-x-auto sm:bottom-full sm:left-0 sm:mb-2 sm:w-72"
       >
         {children}
       </span>

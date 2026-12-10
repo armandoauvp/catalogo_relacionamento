@@ -42,7 +42,7 @@ export function FolhaDaCarta({
         {previa.saudacao ? <p>{previa.saudacao}</p> : null}
 
         {previa.corpo ? (
-          <p className="whitespace-pre-wrap">{previa.corpo}</p>
+          <p className="wrap-anywhere whitespace-pre-wrap">{previa.corpo}</p>
         ) : (
           <p className="text-muted-foreground/70 italic">
             {vazioEm ?? 'A mensagem aparece aqui conforme você escreve.'}

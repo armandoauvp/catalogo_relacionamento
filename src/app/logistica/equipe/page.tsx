@@ -93,7 +93,7 @@ export default async function EquipePage() {
                 {m.email ? (
                   <a
                     href={`mailto:${m.email}`}
-                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm"
+                    className="text-muted-foreground hover:text-foreground inline-flex min-w-0 items-center gap-1.5 text-sm wrap-anywhere"
                   >
                     <Mail className="size-4" aria-hidden="true" />
                     {m.email}

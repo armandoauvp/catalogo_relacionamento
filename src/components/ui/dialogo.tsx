@@ -59,7 +59,7 @@ export function Dialogo({
       {aberto ? (
         <div className="max-h-[85vh] overflow-y-auto">
           <div className="bg-card sticky top-0 flex items-start justify-between gap-4 border-b px-6 py-4">
-            <div>
+            <div className="min-w-0 wrap-anywhere">
               <h2 id="titulo-do-dialogo" className="font-display text-lg font-semibold">
                 {titulo}
               </h2>
