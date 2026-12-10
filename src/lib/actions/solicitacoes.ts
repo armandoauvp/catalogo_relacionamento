@@ -580,6 +580,7 @@ export async function receberItem(
     })
     if (entrou) processarFilaDepois()
     revalidatePath('/expedicao')
+    revalidatePath('/tiny/recebimento')
     revalidatePath(`/admin/solicitacoes/${solicitacao.id}`)
     return { ok: true, dados: { pedidoPronto: false } }
   } catch (e) {
@@ -746,6 +747,7 @@ export async function marcarItensComprados(
     revalidatePath('/financeiro/compras')
     revalidatePath('/admin/solicitacoes')
     revalidatePath('/expedicao')
+    revalidatePath('/tiny/recebimento')
     revalidatePath('/solicitacoes')
     revalidatePath('/logistica')
     return { ok: true, dados: resumo }
@@ -828,6 +830,7 @@ async function gravarMudancaDeStatus(
   revalidatePath('/admin/solicitacoes')
   revalidatePath('/financeiro/compras')
   revalidatePath('/expedicao')
+  revalidatePath('/tiny/recebimento')
   revalidatePath('/solicitacoes')
   revalidatePath('/logistica')
 }
@@ -855,6 +858,7 @@ export async function marcarComoTeste(
     revalidatePath(`/admin/solicitacoes/${solicitacaoId}`)
     revalidatePath('/admin/solicitacoes')
     revalidatePath('/expedicao')
+    revalidatePath('/tiny/recebimento')
     revalidatePath('/solicitacoes')
     revalidatePath('/logistica')
     return { ok: true, dados: undefined }
@@ -1012,6 +1016,7 @@ export async function encaminharEmLote(
     revalidatePath('/admin/solicitacoes')
     revalidatePath('/financeiro/compras')
     revalidatePath('/expedicao')
+    revalidatePath('/tiny/recebimento')
     revalidatePath('/solicitacoes')
     revalidatePath('/logistica')
     return { ok: true, dados: resumo }
@@ -1307,6 +1312,7 @@ export async function corrigirSolicitacao(
     revalidatePath('/admin/solicitacoes')
     revalidatePath('/financeiro/compras')
     revalidatePath('/expedicao')
+    revalidatePath('/tiny/recebimento')
     revalidatePath('/logistica')
     return { ok: true, dados: { alteracoes: alteracoes.length } }
   } catch (e) {
@@ -1354,6 +1360,7 @@ export async function registrarRastreio(entrada: unknown): Promise<ResultadoDaAc
     })
 
     revalidatePath('/expedicao')
+    revalidatePath('/tiny/recebimento')
     revalidatePath('/solicitacoes')
     revalidatePath(`/solicitacoes/${solicitacaoId}`)
     revalidatePath(`/admin/solicitacoes/${solicitacaoId}`)

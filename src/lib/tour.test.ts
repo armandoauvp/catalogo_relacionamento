@@ -22,10 +22,10 @@ describe('tour guiado', () => {
       // O sininho entra para quem pede presente: o aviso é do rastreio dele.
       admin: 8,
       admin_relacionamento: 8,
-      admin_logistica: 8,
+      admin_logistica: 9,
       consultor: 7,
       financeiro: 6,
-      logistica: 6,
+      logistica: 7,
       colaborador: 5,
     })
     for (const perfil of PERFIS) {

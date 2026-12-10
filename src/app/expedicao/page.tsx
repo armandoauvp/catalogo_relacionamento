@@ -1,13 +1,11 @@
 import { exigirPermissao } from '@/lib/auth-guards'
-import { chegaSemConferirSku, pode } from '@/lib/permissions'
-import { AlertTriangle, ChevronRight, Undo2 } from 'lucide-react'
+import { pode } from '@/lib/permissions'
+import { AlertTriangle, Undo2 } from 'lucide-react'
 import {
   chegouAgora,
-  diasDesde,
   filaDeExpedicao,
   pecasASeparar,
   itensACaminho,
-  type SituacaoNoPedido,
   pendenciaDoEnvio,
   STATUS_DA_EXPEDICAO,
   type PendenciaDoEnvio,
@@ -18,6 +16,7 @@ import { formatarBRL } from '@/lib/money'
 import { formatarData } from '@/lib/datas'
 import { ROTULO_STATUS, saiuParaEntrega } from '@/lib/status'
 import type { Route } from 'next'
+import Link from 'next/link'
 import { LinkDeFiltro } from '@/components/filtro-sem-piscar'
 import { FiltroDoGrupo, FiltrosAtivos, type FiltroAtivo } from '@/components/filtro-por-grupo'
 import { hrefDoGrupo, hrefSemFiltro, valorDoFiltro } from '@/lib/filtro-por-grupo'
@@ -36,7 +35,6 @@ import { SeloDoPedido } from '@/app/tiny/selo-do-pedido'
 import { normalizarCodigo } from '@/lib/rastreio/leitura'
 import { codigosEmDevolucao, devolucoesDe } from '@/lib/rastreio/sincronizar'
 import { Rastreio } from './rastreio'
-import { Chegou } from './chegou'
 import { CartaDoPedido } from './carta-do-pedido'
 
 /**
@@ -48,9 +46,9 @@ import { CartaDoPedido } from './carta-do-pedido'
  * existe em cada item: quem separa precisa saber o que vem da prateleira e o
  * que chegou de uma compra.
  *
- * O que foi comprado e ainda não chegou fica "a caminho", no fim da tela, com o
- * "Chegou". O que acabou de ficar pronto ganha o selo "Novo": é o aviso de que
- * há o que voltar a olhar.
+ * O que foi comprado e ainda não chegou fica no Recebimento, na aba do Tiny,
+ * com o "Chegou" (João e Murilo, 10/12/2026). O que acabou de ficar pronto
+ * ganha o selo "Novo": é o aviso de que há o que voltar a olhar.
  *
  * O endereço aparece inteiro, e não atrás de um clique: a tela é usada com o
  * pacote na mão, e um dado de envio escondido é um dado redigitado errado.
@@ -107,7 +105,6 @@ export default async function ExpedicaoPage({
   const usuario = await exigirPermissao('expedicao.verFila')
   const podeRegistrarRastreio = pode(usuario.perfil, 'expedicao.registrarRastreio')
   const recebeItem = pode(usuario.perfil, 'expedicao.receberItem')
-  const semConferirSku = recebeItem && chegaSemConferirSku(usuario.email)
   const operaTiny = pode(usuario.perfil, 'tiny.operar')
   const params = await searchParams
   // O que os Correios devolveram já saiu: o recorte precisa dos enviados.
@@ -262,7 +259,18 @@ export default async function ExpedicaoPage({
         <Stat
           rotulo="A caminho"
           valor={aCaminho.length}
-          apoio="Itens comprados que ainda não chegaram à Logística."
+          apoio={
+            recebeItem ? (
+              <Link
+                href="/tiny/recebimento"
+                className="text-foreground font-medium underline-offset-4 hover:underline"
+              >
+                Confirmar a chegada no Recebimento
+              </Link>
+            ) : (
+              'Itens comprados que ainda não chegaram à Logística.'
+            )
+          }
         />
       </div>
 
@@ -470,75 +478,6 @@ export default async function ExpedicaoPage({
         </div>
       )}
 
-      {aCaminho.length > 0 ? (
-        // Recolhida de saída: com a lista longa, a fila de cima sumia de vista
-        // (Murilo, 08/12/2026). Um clique no título abre.
-        <details id="a-caminho" className="group mt-10">
-          <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-            <ChevronRight
-              className="text-muted-foreground size-4 transition-transform group-open:rotate-90"
-              aria-hidden="true"
-            />
-            <h2 className="font-display text-lg font-semibold">A caminho</h2>
-            <span className="text-muted-foreground text-sm tabular-nums">
-              {aCaminho.length} {aCaminho.length === 1 ? 'item' : 'itens'}
-            </span>
-          </summary>
-          <p className="text-muted-foreground mt-1 mb-4 text-sm text-pretty">
-            Um por linha, cada item que o Financeiro comprou e ainda não chegou. O de estoque do
-            mesmo pedido não está aqui: já está na prateleira. Quando chegar o último item comprado,
-            o pedido vai para a fila acima e para o Tiny.
-          </p>
-          <Card className="divide-y">
-            {aCaminho.map((item) => {
-              const dias = diasDesde(item.compradoEm, agora)
-              return (
-                // O lado direito não quebra: com um nome longo, o "Chegou"
-                // ficava solto embaixo, fora do alinhamento das outras.
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 sm:flex-1">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                      <span>
-                        <span className="tabular-nums">{item.quantidade}×</span> {item.produto}
-                      </span>
-                      {item.externo ? <Badge variant="muted">fora do catálogo</Badge> : null}
-                      {item.teste ? <Badge variant="warning">teste</Badge> : null}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-sm">
-                      <span className="tabular-nums">{item.codigo}</span> · para {item.destinatario}
-                      , {item.cidade}/{item.uf}
-                    </p>
-                    {item.junto.length ? (
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        Junto no pedido:{' '}
-                        {item.junto
-                          .map(
-                            (j) => `${j.quantidade}× ${j.produto} (${ROTULO_DO_JUNTO[j.situacao]})`,
-                          )
-                          .join(', ')}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="text-muted-foreground text-xs whitespace-nowrap">
-                      {dias === 0
-                        ? 'Comprado hoje'
-                        : `Comprado há ${dias} ${dias === 1 ? 'dia' : 'dias'}`}
-                    </span>
-                    {recebeItem ? (
-                      <Chegou codigo={item.codigo} item={item} semConferirSku={semConferirSku} />
-                    ) : null}
-                  </div>
-                </div>
-              )
-            })}
-          </Card>
-        </details>
-      ) : null}
-
       <p className="text-muted-foreground mt-6 text-xs">
         A fila mostra as solicitações em{' '}
         {STATUS_DA_EXPEDICAO.map((s) => ROTULO_STATUS[s].toLowerCase()).join(' e ')}. A carta de
@@ -546,10 +485,4 @@ export default async function ExpedicaoPage({
       </p>
     </>
   )
-}
-
-const ROTULO_DO_JUNTO: Record<SituacaoNoPedido, string> = {
-  estoque: 'do estoque',
-  chegou: 'já chegou',
-  'a caminho': 'também a caminho',
 }

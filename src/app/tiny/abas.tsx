@@ -11,14 +11,19 @@ import {
   NOME_DA_CONTA,
   type ContaTiny,
 } from '@/lib/tiny/contas'
+import type { Perfil } from '@prisma/client'
+import { pode, type Acao } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 
 /**
  * As telas do Tiny, lado a lado. Ficam no layout para não piscar ao trocar de
  * aba: só o conteúdo abaixo delas é trocado.
  */
-const ABAS: { href: Route; rotulo: string; tambem?: string[] }[] = [
+const ABAS: { href: Route; rotulo: string; tambem?: string[]; exige?: Acao }[] = [
   { href: '/tiny', rotulo: 'Fila', tambem: ['/tiny/lotes'] },
+  // O "Chegou" é a entrada no estoque do Tiny, e quem o dá sem operar o resto
+  // do Tiny (Admin de Relacionamento) vê só esta aba.
+  { href: '/tiny/recebimento' as Route, rotulo: 'Recebimento', exige: 'expedicao.receberItem' },
   { href: '/tiny/pedidos', rotulo: 'Pedidos no Tiny' },
   { href: '/tiny/estoque', rotulo: 'Estoque' },
   { href: '/tiny/nova-venda', rotulo: 'Nova venda' },
@@ -44,7 +49,8 @@ const TELAS_QUE_ENVIAM = ['/tiny/nova-venda', '/tiny/importar']
 
 const detalhe = /^\/tiny\/(pedidos|estoque|contatos)\/(?!novo$|importar$)[^/]+$/
 
-export function AbasDoTiny({ ligadas }: { ligadas: ContaTiny[] }) {
+export function AbasDoTiny({ ligadas, perfil }: { ligadas: ContaTiny[]; perfil: Perfil | null }) {
+  const abas = ABAS.filter((aba) => perfil && pode(perfil, aba.exige ?? 'tiny.operar'))
   const caminho = usePathname()
   const params = useSearchParams()
   const daUrl = params.get('conta')
@@ -76,7 +82,7 @@ export function AbasDoTiny({ ligadas }: { ligadas: ContaTiny[] }) {
     <div className="mb-8 space-y-4">
       <nav aria-label="Telas do Tiny" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
         <ul className="flex min-w-max gap-1 border-b">
-          {ABAS.map((aba) => {
+          {abas.map((aba) => {
             const atual = ativa(aba)
             return (
               <li key={aba.href}>

@@ -11,7 +11,7 @@ do AUVP-Eventos, com as correções listadas no fim.
 | Nova venda (avulso)  | alguém monta o pedido em `/tiny/nova-venda`     | `/tiny`                  |
 
 ¹ Do estoque, na aprovação. Comprado, só quando a Logística confirma que o item
-chegou ("Chegou", na Expedição): o pedido não entra no Tiny antes de o item
+chegou ("Chegou", na aba Recebimento do Tiny): o pedido não entra no Tiny antes de o item
 estar com quem vai processá-lo. Ver [fluxo de status](03-fluxo-de-status.md).
 
 Quem opera: **Admin e Logística** (`tiny.operar` em `src/lib/permissions.ts`).
@@ -88,8 +88,8 @@ contato guarda a conta (`conta`, enum `ContaTiny`).
    que o Tiny não vende (regra em `src/lib/tiny/skus.ts`).
    Presente com produto sem SKU **não vai**: fica em Falhou com o aviso de
    quais produtos faltam, e o Reenviar o leva depois de preenchido. O presente
-   específico, comprado fora do catálogo, entra no Tiny pelo "Chegou" da
-   Expedição: a Logística confere o pacote, cadastra o produto no Tiny e
+   específico, comprado fora do catálogo, entra no Tiny pelo "Chegou" do
+   Recebimento: a Logística confere o pacote, cadastra o produto no Tiny e
    informa o SKU, que a plataforma confere lá antes de aceitar e guarda no
    item (`SolicitacaoItem.skuTiny`, regra em `skusDaChegada`). É a entrada no
    estoque que a Lobby fazia por e-mail (27/11/2026). Só o específico que sai
@@ -291,7 +291,7 @@ produto que chegava ficava negativo no controle de estoque do Tiny. Agora
 esta ferramenta lança a entrada (`produto.atualizar.estoque.php`, tipo `E`
 sempre explícito: sem ele o Tiny faz balanço e substitui o saldo).
 
-- **No "Chegou"** (um item na Expedição, ou os que faltavam no lote da Gestão
+- **No "Chegou"** (um item no Recebimento, ou os que faltavam no lote da Gestão
   e na troca de status), cada item recebido ganha uma linha em
   `entradas_estoque_tiny`, na mesma transação, com SKU, quantidade, o valor
   congelado como custo e a observação "Chegou · SOL-...". Uma por item

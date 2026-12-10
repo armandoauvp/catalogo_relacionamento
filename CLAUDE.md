@@ -120,8 +120,10 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   de compras, e uma CHECK o limita ao item específico.
 - **Comprado não é chegado.** O Financeiro só marca "Comprado"; quem leva o
   pedido para a expedição, e para o Tiny, é quem recebe o pacote, pelo "Chegou"
-  da Expedição (`receberItem`, `expedicao.receberItem`, `ehChegadaDoItem`).
-  A Logística só processa o que está com ela.
+  do Recebimento, aba do Tiny em `/tiny/recebimento` (`receberItem`,
+  `expedicao.receberItem`, `ehChegadaDoItem`). A Logística só processa o que
+  está com ela. A Expedição fica só com o que está pronto para separar; quem
+  confirma chegada sem operar o Tiny vê só a aba Recebimento.
 - **A chegada é por item, como a compra.** "A caminho" lista cada item
   comprado (`chegaPelaCompra`); o de estoque do mesmo pedido não chega, não
   pede SKU e não entra de novo no estoque do Tiny. Cada item guarda

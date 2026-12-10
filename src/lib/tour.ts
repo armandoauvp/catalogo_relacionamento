@@ -116,8 +116,16 @@ const OPERACAO_DA_LOGISTICA: readonly PassoDoTour[] = [
     alvo: 'lista-expedicao',
     titulo: 'Separar e postar',
     texto:
-      'O que está pronto para processar, com itens e endereço; o novo vem com selo. No fim, o que foi comprado e está a caminho: confirme "Chegou" com o item na mão. Registre o rastreio aqui e marque como entregue quando chegar.',
+      'O que está pronto para processar, com itens e endereço; o novo vem com selo. Registre o rastreio aqui e marque como entregue quando chegar, ou como devolvido quando os Correios devolverem.',
     acao: 'expedicao.registrarRastreio',
+  },
+  {
+    rota: '/tiny/recebimento',
+    alvo: 'recebimento',
+    titulo: 'Confirmar a chegada',
+    texto:
+      'No Tiny, a aba Recebimento lista o que foi comprado e ainda não chegou. Com o item na mão, clique em "Chegou": ele entra no estoque do Tiny, e o pedido vai para a Expedição quando chega o último item.',
+    acao: 'expedicao.receberItem',
   },
   {
     rota: '/tiny',

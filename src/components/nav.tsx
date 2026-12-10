@@ -127,9 +127,20 @@ const PRINCIPAIS: readonly ItemDeMenu[] = [
     id: 'tiny',
     href: '/tiny',
     rotulo: 'Tiny',
-    descricao: 'Pedidos no Tiny, importação em lote e rastreio',
+    descricao: 'Recebimento, pedidos no Tiny, importação em lote e rastreio',
     icone: Send,
     acao: 'tiny.operar',
+  },
+  {
+    // Quem confirma chegada sem operar o Tiny (Admin de Relacionamento) entra
+    // direto no Recebimento, a única aba do Tiny que ele usa.
+    id: 'tiny-recebimento',
+    href: '/tiny/recebimento' as Route,
+    rotulo: 'Tiny',
+    descricao: 'Recebimento: confirmar a chegada do que foi comprado',
+    icone: Send,
+    acao: 'expedicao.receberItem',
+    excetoQuem: 'tiny.operar',
   },
   {
     id: 'gestao',

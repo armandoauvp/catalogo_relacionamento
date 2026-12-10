@@ -33,9 +33,11 @@ Marcar a solicitação inteira, pelo detalhe, registra os itens que faltavam.
 
 O Financeiro marca **Comprado** quando faz a compra, mas o item ainda vai
 chegar. A Logística só processa o que está com ela, então o passo seguinte,
-**Comprado → Organizando envio**, é dela: na Expedição, o pedido fica "a
-caminho" até alguém clicar em "Chegou" com o item na mão (confirmarChegada,
-permissão xpedicao.receberItem). É esse clique que manda o presente para a
+**Comprado → Organizando envio**, é dela: no Tiny, na aba Recebimento
+(`/tiny/recebimento`), o item fica "a caminho" até alguém clicar em "Chegou"
+com o item na mão. Antes a lista ficava no fim da Expedição; foi para o Tiny
+porque o "Chegou" é a entrada no estoque de lá (João e Murilo, 10/12/2026),
+pela permissão `expedicao.receberItem`. É esse clique que manda o presente para a
 fila da expedição e para o Tiny. Antes, o Financeiro "liberava para envio" no
 momento da compra, e o pedido entrava no Tiny sem o item, sem nenhum aviso de
 quando voltar nele.
