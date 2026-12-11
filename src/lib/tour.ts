@@ -296,6 +296,49 @@ const TOURS: Record<Perfil, readonly PassoDoTour[]> = {
     AVISOS,
     CONTA,
   ],
+  produto: [
+    {
+      rota: '/livro',
+      alvo: 'nav-livro',
+      titulo: 'A Iniciativa do Livro',
+      texto:
+        'Para cada HQ vendida na loja, a AUVP doa uma. Esta aba é do time de Produto: as vendas chegam da Nuvemshop sozinhas, a cada 30 minutos.',
+      acao: 'livro.ver',
+    },
+    {
+      rota: '/livro',
+      alvo: 'numeros-do-livro',
+      titulo: 'Vendidos, doados e a doar',
+      texto:
+        'A doar é o que a venda já prometeu e ainda não foi entregue. O estoque mostra quantas vendas ele ainda atende, contando o livro doado de cada uma.',
+      acao: 'livro.ver',
+    },
+    {
+      rota: '/livro',
+      alvo: 'doacoes-do-livro',
+      titulo: 'Lançar uma doação',
+      texto:
+        'Entregou um lote? Lance aqui a quantidade, para quem e o comprovante, e baixe o mesmo número no estoque da Nuvemshop. Erro se cancela com motivo, nunca se apaga.',
+      acao: 'livro.registrarDoacao',
+    },
+    {
+      rota: '/livro',
+      alvo: 'configuracao-do-livro',
+      titulo: 'Configurar e publicar',
+      texto:
+        'Desde quando a venda conta, o aviso de estoque baixo e a página pública com a prestação de contas, que o site pode embutir.',
+      acao: 'livro.gerenciar',
+    },
+    {
+      rota: '/livro',
+      alvo: 'nav-pedidos',
+      titulo: 'Pedir à Logística',
+      texto:
+        'Para levar os livros até quem recebe, peça o envio em "Meus pedidos" e acompanhe a fase sem precisar perguntar.',
+      acao: 'logistica.pedir',
+    },
+    CONTA,
+  ],
 }
 
 /** Os passos do perfil, só os que ele pode de fato usar. */

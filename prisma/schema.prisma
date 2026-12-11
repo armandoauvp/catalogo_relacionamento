@@ -38,6 +38,9 @@ enum Perfil {
   /// Colaborador AUVP: pede trabalho à Logística e acompanha o painel e os
   /// próprios pedidos. É o perfil de quem entra pela primeira vez.
   colaborador
+  /// Time de Produto: cuida da Iniciativa do Livro e, fora dela, lê o catálogo e
+  /// o painel e pede à Logística.
+  produto
 }
 
 /// De onde o presente sai quando alguém pede.

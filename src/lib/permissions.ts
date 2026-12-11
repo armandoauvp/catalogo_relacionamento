@@ -34,9 +34,9 @@ import { Perfil } from '@prisma/client'
  * e gerencia os consultores; o de Logística opera como o time e vê as solicitações
  * sem alterá-las. Até onde cada um mexe em Usuários é `perfisAoAlcance`.
  *
- * A Iniciativa do Livro (docs/17-livro.md) é leitura para todos. Lança doação
- * quem opera o envio e quem responde pela área; configura e liga a página
- * pública só o Admin geral e o de Relacionamento.
+ * A Iniciativa do Livro (docs/17-livro.md) é do perfil Produto, que a opera
+ * inteira, e do Admin geral. Os demais não a veem no menu nem pela rota: a
+ * prestação de contas para fora é a página pública.
  *
  * O Colaborador AUVP é quem não é de nenhuma dessas áreas: pede trabalho à
  * Logística (`logistica.pedir`, que todos os perfis têm) e lê o painel.
@@ -136,8 +136,7 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
-    // Número de leitura rápida para a empresa inteira; a prestação de contas é pública.
-    'livro.ver': true,
+    'livro.ver': false,
     'livro.registrarDoacao': false,
     'livro.gerenciar': false,
   },
@@ -206,9 +205,9 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
-    'livro.ver': true,
-    'livro.registrarDoacao': true,
-    'livro.gerenciar': true,
+    'livro.ver': false,
+    'livro.registrarDoacao': false,
+    'livro.gerenciar': false,
   },
   [Perfil.admin_logistica]: {
     'catalogo.ver': true,
@@ -241,8 +240,8 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': true,
     'logistica.pedir': true,
     'tiny.operar': true,
-    'livro.ver': true,
-    'livro.registrarDoacao': true,
+    'livro.ver': false,
+    'livro.registrarDoacao': false,
     'livro.gerenciar': false,
   },
   [Perfil.financeiro]: {
@@ -275,7 +274,7 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
-    'livro.ver': true,
+    'livro.ver': false,
     'livro.registrarDoacao': false,
     'livro.gerenciar': false,
   },
@@ -312,8 +311,8 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.pedir': true,
     // Quem expede é quem acompanha os pedidos no Tiny e importa os lotes.
     'tiny.operar': true,
-    'livro.ver': true,
-    'livro.registrarDoacao': true,
+    'livro.ver': false,
+    'livro.registrarDoacao': false,
     'livro.gerenciar': false,
   },
   // Pede trabalho à Logística e acompanha o painel, e nada além disso. É o
@@ -347,9 +346,44 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'logistica.gerenciar': false,
     'logistica.pedir': true,
     'tiny.operar': false,
-    'livro.ver': true,
+    'livro.ver': false,
     'livro.registrarDoacao': false,
     'livro.gerenciar': false,
+  },
+  // Time de Produto: a Iniciativa do Livro é dele, do painel à página pública.
+  // Fora dela, o mesmo que o Colaborador, mais o catálogo para consulta.
+  [Perfil.produto]: {
+    'catalogo.ver': true,
+    'catalogo.gerenciar': false,
+    'carta.gerenciarModelos': false,
+    'compras.verFila': false,
+    'compras.operar': false,
+    'expedicao.verFila': false,
+    'expedicao.registrarRastreio': false,
+    'expedicao.receberItem': false,
+    'solicitacao.criar': false,
+    'solicitacao.verProprias': false,
+    'solicitacao.verTodas': false,
+    'solicitacao.editar': false,
+    'solicitacao.alterarStatus': false,
+    'solicitacao.confirmarRecebimento': false,
+    'solicitacao.aprovar': false,
+    'cliente.verDadosSensiveis': false,
+    'cliente.gerenciar': false,
+    'usuario.gerenciar': false,
+    'usuario.definirLimite': false,
+    exportar: false,
+    'saldo.verProprio': false,
+    'saldo.verTodos': false,
+    'logistica.ver': true,
+    'logistica.verObservacoes': PENDENTE_CONFIRMACAO.todosVeemObservacoesDaLogistica,
+    'logistica.verCustos': false,
+    'logistica.gerenciar': false,
+    'logistica.pedir': true,
+    'tiny.operar': false,
+    'livro.ver': true,
+    'livro.registrarDoacao': true,
+    'livro.gerenciar': true,
   },
 }
 
@@ -443,6 +477,7 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
   financeiro: 'Financeiro',
   logistica: 'Logística',
   colaborador: 'Colaborador AUVP',
+  produto: 'Produto',
 }
 
 /**

@@ -9,16 +9,18 @@ Nuvemshop (loja Investidor Sardinha). O SKU dele está em branco na loja, então
 tudo é filtrado pelo id do produto, nunca pelo SKU. O "Exclusivo Piratas" fica
 de fora por enquanto (ver [perguntas em aberto](05-perguntas-em-aberto.md#iniciativa-do-livro)).
 
-| Tela                  | O que faz                                            | Quem vê                      |
-| --------------------- | ---------------------------------------------------- | ---------------------------- |
-| `/livro`              | Vendidos, doados, a doar, estoque, evolução e alerta | todos                        |
-| `/livro/doacoes`      | Doações do período; lançar e cancelar                | todos leem; lança quem pode  |
-| `/livro/configuracao` | Produto, doações por venda, alerta, data de corte    | Admin e Admin Relacionamento |
-| `/publico/livro`      | Prestação de contas sem login, só contagem           | qualquer um, se ligada       |
+| Tela                  | O que faz                                            | Quem vê                |
+| --------------------- | ---------------------------------------------------- | ---------------------- |
+| `/livro`              | Vendidos, doados, a doar, estoque, evolução e alerta | Produto e Admin geral  |
+| `/livro/doacoes`      | Doações do período; lançar e cancelar                | Produto e Admin geral  |
+| `/livro/configuracao` | Produto, doações por venda, alerta, data de corte    | Produto e Admin geral  |
+| `/publico/livro`      | Prestação de contas sem login, só contagem           | qualquer um, se ligada |
 
-Permissões (`src/lib/permissions.ts`): `livro.ver` para todos;
-`livro.registrarDoacao` para Admin, Admin Relacionamento, Admin Logística e
-Logística; `livro.gerenciar` para Admin e Admin Relacionamento.
+Permissões (`src/lib/permissions.ts`): as três, `livro.ver`,
+`livro.registrarDoacao` e `livro.gerenciar`, são do perfil **Produto** e do
+**Admin geral**, e de mais ninguém (decisão de 11/12/2026). O Produto também lê
+o catálogo e o painel da Logística e pede envios em "Meus pedidos"; entra direto
+em `/livro`. Só o Admin geral põe alguém nesse perfil, em Usuários.
 
 ## Regras
 

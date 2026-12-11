@@ -73,6 +73,12 @@ export const USUARIOS_DA_DEMONSTRACAO: readonly UsuarioDaDemonstracao[] = [
     perfil: Perfil.colaborador,
     oQueVe: 'Pede trabalho à Logística e acompanha o painel e os próprios pedidos.',
   },
+  {
+    nome: 'Paula Produto',
+    email: 'time.produto@auvp.com.br',
+    perfil: Perfil.produto,
+    oQueVe: 'A Iniciativa do Livro, o catálogo e o painel da Logística.',
+  },
 ]
 
 /** O usuário da demonstração com este e-mail, ou nulo. Nada fora da lista entra. */

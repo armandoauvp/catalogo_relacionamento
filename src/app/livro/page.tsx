@@ -61,7 +61,7 @@ export default async function LivroPage({
           <>
             {podeRegistrar ? (
               <Button asChild>
-                <Link href={`/livro/doacoes?${query}` as Route}>
+                <Link href={`/livro/doacoes?${query}` as Route} data-tour="doacoes-do-livro">
                   <HandHeart aria-hidden="true" />
                   Doações
                 </Link>
@@ -69,7 +69,7 @@ export default async function LivroPage({
             ) : null}
             {podeGerenciar ? (
               <Button asChild variant="outline">
-                <Link href={'/livro/configuracao' as Route}>
+                <Link href={'/livro/configuracao' as Route} data-tour="configuracao-do-livro">
                   <Settings aria-hidden="true" />
                   Configuração
                 </Link>
@@ -99,7 +99,7 @@ export default async function LivroPage({
 
       {saldo.alerta ? <AlertaDoEstoqueFaixa alerta={saldo.alerta} /> : null}
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="numeros-do-livro">
         <Stat
           destaque
           rotulo="Livros vendidos"

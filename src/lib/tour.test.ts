@@ -27,6 +27,7 @@ describe('tour guiado', () => {
       financeiro: 6,
       logistica: 7,
       colaborador: 5,
+      produto: 6,
     })
     for (const perfil of PERFIS) {
       for (const passo of passosDoTour(perfil)) {
@@ -43,6 +44,8 @@ describe('tour guiado', () => {
     // A Logística não tem resumo: a tela inicial a manda direto para o painel.
     expect(passosDoTour(Perfil.logistica)[0]?.rota).toBe('/logistica')
     expect(passosDoTour(Perfil.admin_logistica)[0]?.rota).toBe('/logistica')
+    // O Produto também não pede presente, e começa pelo livro.
+    expect(passosDoTour(Perfil.produto)[0]?.rota).toBe('/livro')
   })
 
   it('o Financeiro não recebe o passo de aprovar, que é do Admin', () => {

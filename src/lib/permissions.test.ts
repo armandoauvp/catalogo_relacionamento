@@ -223,7 +223,7 @@ describe('custo dos envios', () => {
   })
 
   it('os demais perfis veem', () => {
-    const semCusto: Perfil[] = [Perfil.consultor, Perfil.colaborador]
+    const semCusto: Perfil[] = [Perfil.consultor, Perfil.colaborador, Perfil.produto]
     for (const perfil of Object.values(Perfil).filter((p) => !semCusto.includes(p))) {
       expect(pode(perfil, 'logistica.verCustos'), perfil).toBe(true)
     }
@@ -403,7 +403,6 @@ describe('Colaborador AUVP', () => {
     expect(permitidas.filter((a) => a !== 'logistica.verObservacoes')).toEqual([
       'logistica.ver',
       'logistica.pedir',
-      'livro.ver',
     ])
   })
 
@@ -445,19 +444,28 @@ describe('chegada sem conferir o SKU no Tiny', () => {
 describe('Iniciativa do Livro', () => {
   const todos = Object.values(Perfil)
 
-  it('todo perfil lê os números do livro', () => {
-    for (const perfil of todos) expect(pode(perfil, 'livro.ver')).toBe(true)
+  it('é do perfil Produto e do Admin geral, e de mais ninguém', () => {
+    for (const acao of ['livro.ver', 'livro.registrarDoacao', 'livro.gerenciar'] as const) {
+      const comAcesso = todos.filter((p) => pode(p, acao)).sort()
+      expect(comAcesso, acao).toEqual([Perfil.admin, Perfil.produto].sort())
+    }
   })
 
-  it('lança doação quem opera o envio e quem responde pela área', () => {
-    const lancam = todos.filter((p) => pode(p, 'livro.registrarDoacao')).sort()
-    expect(lancam).toEqual(
-      [Perfil.admin, Perfil.admin_logistica, Perfil.admin_relacionamento, Perfil.logistica].sort(),
-    )
+  it('o Produto vê catálogo, Logística, os próprios pedidos e o livro, sem mexer em presente', () => {
+    const permitidas = ACOES.filter((acao) => pode(Perfil.produto, acao))
+    expect(permitidas.filter((a) => a !== 'logistica.verObservacoes')).toEqual([
+      'catalogo.ver',
+      'logistica.ver',
+      'logistica.pedir',
+      'livro.ver',
+      'livro.registrarDoacao',
+      'livro.gerenciar',
+    ])
+    expect(filtroDeSolicitacoes(Perfil.produto, 'u1')).toBeNull()
   })
 
-  it('só o Admin geral e o de Relacionamento configuram e ligam a página pública', () => {
-    const gerenciam = todos.filter((p) => pode(p, 'livro.gerenciar')).sort()
-    expect(gerenciam).toEqual([Perfil.admin, Perfil.admin_relacionamento].sort())
+  it('só o Admin geral põe alguém no Produto', () => {
+    const alcancam = todos.filter((p) => perfisAoAlcance(p).includes(Perfil.produto))
+    expect(alcancam).toEqual([Perfil.admin])
   })
 })

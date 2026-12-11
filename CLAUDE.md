@@ -236,6 +236,8 @@ Coisas que o código já garante e que não devem ser afrouxadas:
 - **A doação é lançamento, e lançamento não se apaga.** Erro se cancela com
   motivo e autor, e a linha continua à vista, como toda correção da
   ferramenta.
+- **O Livro é do perfil Produto e do Admin geral.** Os três `livro.*` ficam só
+  com eles; os demais perfis não veem a aba nem abrem a rota.
 - **A página pública publica contagem, nunca pedido.** Nada que identifique
   cliente ou faturamento sai por ali, e ela só existe com `publicoLigado`.
 

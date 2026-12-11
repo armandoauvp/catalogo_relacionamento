@@ -36,6 +36,15 @@ nome e endereço de quem recebe. Isolado em `PENDENTE_CONFIRMACAO`.
 pela empresa inteira. Os dois admins de área também veem. Só a Logística e os
 admins com `logistica.gerenciar` lançam.
 
+## Produto
+
+O perfil **Produto** é do time que cuida da Iniciativa do Livro
+([17-livro.md](17-livro.md)): vê e opera o livro inteiro (painel, doações,
+configuração e página pública), lê o catálogo e o painel da Logística e pede
+envios em "Meus pedidos". Não cria nem acompanha solicitação de presente, e entra
+direto em `/livro`. Fora ele, só o Admin geral vê o Livro, e só o Admin geral põe
+alguém nesse perfil.
+
 ## Um admin por área
 
 A coluna Admin acima é o **Admin geral**, o único que promove alguém a admin. Ao
