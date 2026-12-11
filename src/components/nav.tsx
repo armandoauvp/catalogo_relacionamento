@@ -309,6 +309,7 @@ const PERFIS: Perfil[] = [
   'financeiro',
   'logistica',
   'colaborador',
+  'produto',
 ]
 
 export function Nav({
