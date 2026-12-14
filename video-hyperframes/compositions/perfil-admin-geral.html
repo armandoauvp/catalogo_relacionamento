@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="../estilo.css" />
+    <script src="../lib/base.js"></script>
+    <script src="../lib/cenas.js"></script>
+    <script src="../lib/cenas-perfis.js"></script>
+  </head>
+  <body>
+    <!--
+      Vídeo do perfil Admin geral (40 s), com as cenas de lib/.
+      Gerado a partir da mesma configuração dos outros seis perfis: os tempos
+      moram nos data-start/data-duration, e cada seção dura até a próxima
+      + 0,4 s, a sobreposição da troca.
+    -->
+    <div id="root" data-composition-id="perfil-admin-geral" data-start="0" data-duration="40" data-width="1920" data-height="1080" data-fps="30">
+      <section id="c1-abertura" class="clip" data-start="0" data-duration="4.4" data-track-index="0"></section>
+      <section id="c2-aprovar" class="clip" data-start="4" data-duration="6.4" data-track-index="1"></section>
+      <section id="c3-comprar" class="clip" data-start="10" data-duration="6.4" data-track-index="2"></section>
+      <section id="c4-cuidar" class="clip" data-start="16" data-duration="7.4" data-track-index="3"></section>
+      <section id="c5-usuarios" class="clip" data-start="23" data-duration="7.4" data-track-index="4"></section>
+      <section id="c6-painel" class="clip" data-start="30" data-duration="6.4" data-track-index="5"></section>
+      <section id="c7-fecho" class="clip" data-start="36" data-duration="4" data-track-index="6"></section>
+      <div id="camada-mascote" class="clip camada" data-start="0" data-duration="40" data-track-index="7"></div>
+    </div>
+
+    <script>
+      const v = CX.Video(gsap.timeline({ paused: true }));
+      const $ = (id) => document.getElementById(id);
+      const inicio = (id) => Number($(id).dataset.start);
+      const PERFIL = "Admin geral";
+      v.m.montar($("camada-mascote"));
+      v.m.respira(40);
+
+      CENAS.abertura(v, $("c1-abertura"), {"titulo":"Admin geral","sub":"Quem vê tudo","acima":"Caixinha AUVP para o"});
+      CENAS.aprovar(v, $("c2-aprovar"), {"frase":"como o Admin de Relacionamento"});
+      CENAS.comprar(v, $("c3-comprar"), {"frase":"e compra, como o Financeiro"});
+      CENAS.cuidar(v, $("c4-cuidar"), {});
+      CENAS.usuarios(v, $("c5-usuarios"), {"verbo":"Defina.","frase":"quem é quem, inclusive os admins","opcoes":["Colaborador AUVP","Consultor","Financeiro","Logística","Admin de Relacionamento","Admin de Logística","Admin geral"],"escolha":"Admin de Relacionamento","limite":false,"gastos":true});
+      CENAS.painel(v, $("c6-painel"), {"frase":"a Logística inteira, num painel"});
+      CENAS.fecho(v, $("c7-fecho"), {});
+
+      // O nome do perfil no canto, em todas as cenas do meio.
+      v.capitulo($("c2-aprovar"), inicio("c2-aprovar"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c3-comprar"), inicio("c3-comprar"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c4-cuidar"), inicio("c4-cuidar"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c5-usuarios"), inicio("c5-usuarios"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c6-painel"), inicio("c6-painel"), "Perfil · <b>" + PERFIL + "</b>");
+
+      // Trocas de cena, na ordem.
+      const ordem = ["c1-abertura","c2-aprovar","c3-comprar","c4-cuidar","c5-usuarios","c6-painel","c7-fecho"];
+      ordem.slice(1).forEach((id, i) => v.troca($(ordem[i]), $(id), inicio(id)));
+
+      // Onde a Caixinha está: só muda de lugar no corte da cena.
+      v.m.corte(inicio(ordem[1]), CENAS.CANTO.x, CENAS.CANTO.y);
+      v.m.corte(inicio(ordem[ordem.length - 1]), 860, 680);
+
+      v.fechar("perfil-admin-geral", 40);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="../estilo.css" />
+    <script src="../lib/base.js"></script>
+    <script src="../lib/cenas.js"></script>
+    <script src="../lib/cenas-perfis.js"></script>
+  </head>
+  <body>
+    <!--
+      Vídeo do perfil Consultor (34 s), com as cenas de lib/.
+      Gerado a partir da mesma configuração dos outros seis perfis: os tempos
+      moram nos data-start/data-duration, e cada seção dura até a próxima
+      + 0,4 s, a sobreposição da troca.
+    -->
+    <div id="root" data-composition-id="perfil-consultor" data-start="0" data-duration="34" data-width="1920" data-height="1080" data-fps="30">
+      <section id="c1-abertura" class="clip" data-start="0" data-duration="4.4" data-track-index="0"></section>
+      <section id="c2-escolher" class="clip" data-start="4" data-duration="7.4" data-track-index="1"></section>
+      <section id="c3-escrever" class="clip" data-start="11" data-duration="7.4" data-track-index="2"></section>
+      <section id="c4-receber" class="clip" data-start="18" data-duration="5.4" data-track-index="3"></section>
+      <section id="c5-pedir" class="clip" data-start="23" data-duration="7.4" data-track-index="4"></section>
+      <section id="c6-fecho" class="clip" data-start="30" data-duration="4" data-track-index="5"></section>
+      <div id="camada-mascote" class="clip camada" data-start="0" data-duration="34" data-track-index="6"></div>
+    </div>
+
+    <script>
+      const v = CX.Video(gsap.timeline({ paused: true }));
+      const $ = (id) => document.getElementById(id);
+      const inicio = (id) => Number($(id).dataset.start);
+      const PERFIL = "Consultor";
+      v.m.montar($("camada-mascote"));
+      v.m.respira(34);
+
+      CENAS.abertura(v, $("c1-abertura"), {"titulo":"Consultor","sub":"Quem pede presentes","acima":"Caixinha AUVP para o"});
+      CENAS.escolher(v, $("c2-escolher"), {"cap":"","frase":"o presente certo, no catálogo da área"});
+      CENAS.escrever(v, $("c3-escrever"), {"frase":"a carta, com modelo, prévia e o limite do mês"});
+      CENAS.receber(v, $("c4-receber"), {"verbo":"Acompanhe.","frase":"o rastreio e confirme quando chegar"});
+      CENAS.pedir(v, $("c5-pedir"), {"cap":"","verbo":"Peça.","frase":"também à Logística, quando precisar"});
+      CENAS.fecho(v, $("c6-fecho"), {});
+
+      // O nome do perfil no canto, em todas as cenas do meio.
+      v.capitulo($("c2-escolher"), inicio("c2-escolher"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c3-escrever"), inicio("c3-escrever"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c4-receber"), inicio("c4-receber"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c5-pedir"), inicio("c5-pedir"), "Perfil · <b>" + PERFIL + "</b>");
+
+      // Trocas de cena, na ordem.
+      const ordem = ["c1-abertura","c2-escolher","c3-escrever","c4-receber","c5-pedir","c6-fecho"];
+      ordem.slice(1).forEach((id, i) => v.troca($(ordem[i]), $(id), inicio(id)));
+
+      // Onde a Caixinha está: só muda de lugar no corte da cena.
+      v.m.corte(inicio(ordem[1]), CENAS.CANTO.x, CENAS.CANTO.y);
+      v.m.corte(inicio(ordem[ordem.length - 1]), 860, 680);
+
+      v.fechar("perfil-consultor", 34);
+    </script>
+  </body>
+</html>

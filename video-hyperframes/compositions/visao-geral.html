@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="../estilo.css" />
+    <script src="../lib/base.js"></script>
+    <script src="../lib/cenas.js"></script>
+  </head>
+  <body>
+    <!--
+      Visão geral da Caixinha AUVP (76 s): o que a plataforma faz e como
+      funciona, do presente pedido pelo consultor ao painel da Logística.
+
+      Os tempos moram aqui, nos data-start/data-duration: cada cena lê o seu.
+      Cada seção dura até o início da próxima + 0,4 s, a sobreposição da troca.
+    -->
+    <div id="root" data-composition-id="visao-geral" data-start="0" data-duration="76" data-width="1920" data-height="1080" data-fps="30">
+      <section id="abertura" class="clip" data-start="0" data-duration="4.4" data-track-index="0"></section>
+      <section id="o-que-e" class="clip" data-start="4" data-duration="5.4" data-track-index="1"></section>
+      <section id="escolher" class="clip" data-start="9" data-duration="7.4" data-track-index="2"></section>
+      <section id="escrever" class="clip" data-start="16" data-duration="7.4" data-track-index="3"></section>
+      <section id="aprovar" class="clip" data-start="23" data-duration="6.4" data-track-index="4"></section>
+      <section id="comprar" class="clip" data-start="29" data-duration="6.4" data-track-index="5"></section>
+      <section id="enviar" class="clip" data-start="35" data-duration="7.4" data-track-index="6"></section>
+      <section id="receber" class="clip" data-start="42" data-duration="5.4" data-track-index="7"></section>
+      <section id="pedir" class="clip" data-start="47" data-duration="7.4" data-track-index="8"></section>
+      <section id="organizar" class="clip" data-start="54" data-duration="7.4" data-track-index="9"></section>
+      <section id="painel" class="clip" data-start="61" data-duration="6.4" data-track-index="10"></section>
+      <section id="perfis" class="clip" data-start="67" data-duration="5.4" data-track-index="11"></section>
+      <section id="fecho" class="clip" data-start="72" data-duration="4" data-track-index="12"></section>
+      <div id="camada-mascote" class="clip camada" data-start="0" data-duration="76" data-track-index="13"></div>
+    </div>
+
+    <script>
+      const v = CX.Video(gsap.timeline({ paused: true }));
+      const $ = (id) => document.getElementById(id);
+      const inicio = (id) => Number($(id).dataset.start);
+      v.m.montar($("camada-mascote"));
+      v.m.respira(76);
+
+      CENAS.abertura(v, $("abertura"));
+      CENAS.oQueE(v, $("o-que-e"));
+      CENAS.escolher(v, $("escolher"));
+      CENAS.escrever(v, $("escrever"));
+      CENAS.aprovar(v, $("aprovar"), { frase: "o Admin de Relacionamento aprova em lote" });
+      CENAS.comprar(v, $("comprar"), { frase: "o Financeiro compra só o que não está em estoque" });
+      CENAS.enviar(v, $("enviar"));
+      CENAS.receber(v, $("receber"));
+      CENAS.pedir(v, $("pedir"));
+      CENAS.organizar(v, $("organizar"));
+      CENAS.painel(v, $("painel"));
+      CENAS.perfis(v, $("perfis"));
+      CENAS.fecho(v, $("fecho"));
+
+      // Trocas de cena, na ordem.
+      const ordem = ["abertura", "o-que-e", "escolher", "escrever", "aprovar", "comprar", "enviar", "receber", "pedir", "organizar", "painel", "perfis", "fecho"];
+      ordem.slice(1).forEach((id, i) => v.troca($(ordem[i]), $(id), inicio(id)));
+
+      // Onde a Caixinha está: só muda de lugar no corte da cena.
+      v.m.corte(inicio("escolher"), CENAS.CANTO.x, CENAS.CANTO.y);
+      v.m.corte(inicio("perfis"), 860, 430);
+      v.m.corte(inicio("fecho"), 860, 680);
+
+      v.fechar("visao-geral", 76);
+    </script>
+  </body>
+</html>

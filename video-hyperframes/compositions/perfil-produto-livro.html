@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="../estilo.css" />
+    <script src="../lib/base.js"></script>
+    <script src="../lib/cenas.js"></script>
+    <script src="../lib/cenas-livro.js"></script>
+  </head>
+  <body>
+    <!--
+      Tutorial do perfil Produto: a Iniciativa do Livro, passo a passo (124 s),
+      sem a Caixinha. Cada cena tem os passos numerados à esquerda e a tela à
+      direita. Números fictícios. Cada seção dura até a próxima + 0,4 s.
+    -->
+    <div id="root" data-composition-id="perfil-produto-livro" data-start="0" data-duration="124" data-width="1920" data-height="1080" data-fps="30">
+      <section id="c1-abertura" class="clip" data-start="0" data-duration="6.4" data-track-index="0"></section>
+      <section id="c2-entrar" class="clip" data-start="6" data-duration="7.4" data-track-index="1"></section>
+      <section id="c3-abas" class="clip" data-start="13" data-duration="10.4" data-track-index="2"></section>
+      <section id="c4-numeros" class="clip" data-start="23" data-duration="12.4" data-track-index="3"></section>
+      <section id="c5-avisoDeEstoque" class="clip" data-start="35" data-duration="10.4" data-track-index="4"></section>
+      <section id="c6-periodo" class="clip" data-start="45" data-duration="10.4" data-track-index="5"></section>
+      <section id="c7-lancarDoacao" class="clip" data-start="55" data-duration="12.4" data-track-index="6"></section>
+      <section id="c8-baixaNaLoja" class="clip" data-start="67" data-duration="9.4" data-track-index="7"></section>
+      <section id="c9-corrigirDoacao" class="clip" data-start="76" data-duration="10.4" data-track-index="8"></section>
+      <section id="c10-configurar" class="clip" data-start="86" data-duration="13.4" data-track-index="9"></section>
+      <section id="c11-publicar" class="clip" data-start="99" data-duration="12.4" data-track-index="10"></section>
+      <section id="c12-resumo" class="clip" data-start="111" data-duration="9.4" data-track-index="11"></section>
+      <section id="c13-fecho" class="clip" data-start="120" data-duration="4" data-track-index="12"></section>
+    </div>
+
+    <script>
+      const v = CX.Video(gsap.timeline({ paused: true }));
+      const $ = (id) => document.getElementById(id);
+      const inicio = (id) => Number($(id).dataset.start);
+      const ordem = ["c1-abertura", "c2-entrar", "c3-abas", "c4-numeros", "c5-avisoDeEstoque", "c6-periodo", "c7-lancarDoacao", "c8-baixaNaLoja", "c9-corrigirDoacao", "c10-configurar", "c11-publicar", "c12-resumo", "c13-fecho"];
+      ordem.forEach((id) => CENAS.livro[id.split("-").slice(1).join("-")](v, $(id)));
+      // O marcador no canto, nas cenas do meio.
+      ordem.slice(1, -1).forEach((id) => v.capitulo($(id), inicio(id), "Tutorial · <b>Iniciativa do Livro</b>"));
+      ordem.slice(1).forEach((id, i) => v.troca($(ordem[i]), $(id), inicio(id)));
+      v.fechar("perfil-produto-livro", 124);
+    </script>
+  </body>
+</html>

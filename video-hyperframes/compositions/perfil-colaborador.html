@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="../estilo.css" />
+    <script src="../lib/base.js"></script>
+    <script src="../lib/cenas.js"></script>
+    <script src="../lib/cenas-perfis.js"></script>
+  </head>
+  <body>
+    <!--
+      Vídeo do perfil Colaborador AUVP (27 s), com as cenas de lib/.
+      Gerado a partir da mesma configuração dos outros seis perfis: os tempos
+      moram nos data-start/data-duration, e cada seção dura até a próxima
+      + 0,4 s, a sobreposição da troca.
+    -->
+    <div id="root" data-composition-id="perfil-colaborador" data-start="0" data-duration="27" data-width="1920" data-height="1080" data-fps="30">
+      <section id="c1-abertura" class="clip" data-start="0" data-duration="4.4" data-track-index="0"></section>
+      <section id="c2-entrar" class="clip" data-start="4" data-duration="6.4" data-track-index="1"></section>
+      <section id="c3-pedir" class="clip" data-start="10" data-duration="7.4" data-track-index="2"></section>
+      <section id="c4-painel" class="clip" data-start="17" data-duration="6.4" data-track-index="3"></section>
+      <section id="c5-fecho" class="clip" data-start="23" data-duration="4" data-track-index="4"></section>
+      <div id="camada-mascote" class="clip camada" data-start="0" data-duration="27" data-track-index="5"></div>
+    </div>
+
+    <script>
+      const v = CX.Video(gsap.timeline({ paused: true }));
+      const $ = (id) => document.getElementById(id);
+      const inicio = (id) => Number($(id).dataset.start);
+      const PERFIL = "Colaborador AUVP";
+      v.m.montar($("camada-mascote"));
+      v.m.respira(27);
+
+      CENAS.abertura(v, $("c1-abertura"), {"titulo":"Colaborador AUVP","sub":"Quem pede à Logística","acima":"Caixinha AUVP para o"});
+      CENAS.entrar(v, $("c2-entrar"), {"perfil":"Colaborador AUVP","nome":"Eva","itens":["Logística","Meus pedidos"],"descricao":"Você pede trabalho à Logística, acompanha os seus pedidos e lê o painel."});
+      CENAS.pedir(v, $("c3-pedir"), {"cap":"","verbo":"Peça.","frase":"o que precisa à Logística e acompanhe"});
+      CENAS.painel(v, $("c4-painel"), {"verbo":"Acompanhe.","frase":"a semana da Logística, num painel"});
+      CENAS.fecho(v, $("c5-fecho"), {});
+
+      // O nome do perfil no canto, em todas as cenas do meio.
+      v.capitulo($("c2-entrar"), inicio("c2-entrar"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c3-pedir"), inicio("c3-pedir"), "Perfil · <b>" + PERFIL + "</b>");
+      v.capitulo($("c4-painel"), inicio("c4-painel"), "Perfil · <b>" + PERFIL + "</b>");
+
+      // Trocas de cena, na ordem.
+      const ordem = ["c1-abertura","c2-entrar","c3-pedir","c4-painel","c5-fecho"];
+      ordem.slice(1).forEach((id, i) => v.troca($(ordem[i]), $(id), inicio(id)));
+
+      // Onde a Caixinha está: só muda de lugar no corte da cena.
+      v.m.corte(inicio(ordem[1]), CENAS.CANTO.x, CENAS.CANTO.y);
+      v.m.corte(inicio(ordem[ordem.length - 1]), 860, 680);
+
+      v.fechar("perfil-colaborador", 27);
+    </script>
+  </body>
+</html>
