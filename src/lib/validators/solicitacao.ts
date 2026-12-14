@@ -108,6 +108,7 @@ export const solicitacaoSchema = enderecoEntregaSchema
 export const correcaoSchema = enderecoEntregaSchema
   .extend({
     solicitacaoId: z.string().min(1),
+    consultorId: z.string().min(1, 'Escolha o consultor.'),
     motivo: z.nativeEnum(MotivoEnvio),
     motivoOutro: textoOpcional,
     mensagemCarta: z.string().trim().min(1, 'Escreva a mensagem da carta.').max(5000),

@@ -38,6 +38,7 @@ import {
   alteracoesDaCorrecao,
   compradoIntacto,
   correcaoCabe,
+  podeSerConsultor,
   type ItemComparavel,
 } from '@/lib/correcao'
 import { compraCompleta } from '@/lib/compras'
@@ -1087,6 +1088,7 @@ export async function corrigirSolicitacao(
       include: {
         itens: { include: { produto: { select: { nome: true } } } },
         pedidoTiny: { select: { id: true } },
+        consultor: { select: { nome: true } },
       },
     })
     if (!atual) return { ok: false, erro: 'Solicitação não encontrada.' }
@@ -1097,6 +1099,18 @@ export async function corrigirSolicitacao(
           ? 'O pedido já foi ao Tiny: corrija lá, para os dois não divergirem.'
           : 'Depois de comprado, o pedido não muda mais.',
       }
+    }
+
+    let consultorNovo = atual.consultor.nome
+    if (dados.consultorId !== atual.consultorId) {
+      const escolhido = await db.usuario.findUnique({
+        where: { id: dados.consultorId },
+        select: { nome: true, ativo: true, perfil: true },
+      })
+      if (!escolhido || !podeSerConsultor(escolhido)) {
+        return { ok: false, erro: 'Escolha um consultor ativo, que possa criar solicitação.' }
+      }
+      consultorNovo = escolhido.nome
     }
 
     const existentes = new Map(atual.itens.map((i) => [i.id, i]))
@@ -1193,6 +1207,7 @@ export async function corrigirSolicitacao(
       motivo === 'outro' ? (outro ?? 'Outro') : ROTULO_MOTIVO[motivo]
     const alteracoes = alteracoesDaCorrecao(
       {
+        consultor: atual.consultor.nome,
         entregaDestinatario: atual.entregaDestinatario,
         entregaCep: atual.entregaCep,
         entregaLogradouro: atual.entregaLogradouro,
@@ -1208,6 +1223,7 @@ export async function corrigirSolicitacao(
         itens: antesDosItens,
       },
       {
+        consultor: consultorNovo,
         entregaDestinatario: dados.entregaDestinatario,
         entregaCep: dados.entregaCep,
         entregaLogradouro: dados.entregaLogradouro,
@@ -1252,6 +1268,7 @@ export async function corrigirSolicitacao(
       await tx.solicitacao.update({
         where: { id: atual.id },
         data: {
+          consultorId: dados.consultorId,
           entregaDestinatario: dados.entregaDestinatario,
           entregaCep: dados.entregaCep,
           entregaLogradouro: dados.entregaLogradouro,

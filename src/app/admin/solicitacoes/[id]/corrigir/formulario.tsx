@@ -32,6 +32,7 @@ type ItemDoFormulario = {
 
 type Inicial = {
   solicitacaoId: string
+  consultorId: string
   itens: Omit<ItemDoFormulario, 'chave'>[]
   entregaDestinatario: string
   entregaCep: string
@@ -55,9 +56,11 @@ type Inicial = {
 export function FormularioDeCorrecao({
   inicial,
   produtos,
+  consultores,
 }: {
   inicial: Inicial
   produtos: ProdutoParaCorrecao[]
+  consultores: { id: string; nome: string }[]
 }) {
   const router = useRouter()
   const [salvando, iniciar] = useTransition()
@@ -141,6 +144,30 @@ export function FormularioDeCorrecao({
   return (
     <form onSubmit={salvar} className="grid gap-6 lg:grid-cols-3" data-tour="corrigir-pedido">
       <div className="space-y-6 lg:col-span-2">
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Consultor</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1.5">
+            <Label htmlFor="consultor">Em nome de quem está o pedido</Label>
+            <Select
+              id="consultor"
+              value={campos.consultorId}
+              onChange={(e) => campo('consultorId', e.target.value)}
+            >
+              {consultores.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </Select>
+            <p className="text-muted-foreground text-xs">
+              Para o pedido lançado no nome errado. O gasto do mês passa a contar para quem ficar
+              aqui, e é essa pessoa que acompanha o pedido.
+            </p>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader className="flex-row items-center justify-between pb-4">
             <CardTitle className="text-base">Itens</CardTitle>

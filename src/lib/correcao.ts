@@ -1,6 +1,7 @@
-import { StatusSolicitacao } from '@prisma/client'
+import { type Perfil, StatusSolicitacao } from '@prisma/client'
 import { linkDeCompraEditavel } from './compras'
 import { formatarBRL } from './money'
+import { pode } from './permissions'
 
 /**
  * Correção do pedido pelo Admin, depois de criado.
@@ -33,6 +34,8 @@ export type ItemComparavel = {
 }
 
 export type DadosDaCorrecao = {
+  /** O nome de quem responde pelo pedido. */
+  consultor: string
   entregaDestinatario: string
   entregaCep: string
   entregaLogradouro: string
@@ -52,6 +55,7 @@ export type DadosDaCorrecao = {
 export type Alteracao = { campo: string; antes: string | null; depois: string | null }
 
 const ROTULO_DO_CAMPO: Record<Exclude<keyof DadosDaCorrecao, 'itens'>, string> = {
+  consultor: 'Consultor',
   entregaDestinatario: 'Quem recebe',
   entregaCep: 'CEP',
   entregaLogradouro: 'Logradouro',
@@ -116,4 +120,13 @@ export function compradoIntacto(
   depois: ItemComparavel | undefined,
 ): boolean {
   return depois !== undefined && rotuloDoItem(antes) === rotuloDoItem(depois)
+}
+
+/**
+ * Quem pode ficar como consultor do pedido: quem está ativo e pode criar
+ * solicitação. A troca serve ao pedido lançado no nome errado (Lilian,
+ * 14/12/2026); o gasto do mês passa a contar para o novo dono.
+ */
+export function podeSerConsultor(usuario: { ativo: boolean; perfil: Perfil }): boolean {
+  return usuario.ativo && pode(usuario.perfil, 'solicitacao.criar')
 }

@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
 import { exigirPermissao } from '@/lib/auth-guards'
 import { catalogoProvider } from '@/lib/providers'
-import { correcaoCabe } from '@/lib/correcao'
+import { correcaoCabe, podeSerConsultor } from '@/lib/correcao'
 import { ROTULO_STATUS } from '@/lib/status'
 import { CabecalhoDaPagina } from '@/components/pagina'
 import { Card, CardContent } from '@/components/ui/card'
@@ -25,6 +25,7 @@ export default async function CorrigirSolicitacaoPage({
     where: { id },
     include: {
       cliente: { select: { nome: true } },
+      consultor: { select: { nome: true } },
       itens: { include: { produto: { select: { nome: true, valor: true } } } },
       pedidoTiny: { select: { id: true } },
     },
@@ -57,6 +58,20 @@ export default async function CorrigirSolicitacaoPage({
     )
   }
 
+  const usuarios = await db.usuario.findMany({
+    where: { ativo: true },
+    select: { id: true, nome: true, ativo: true, perfil: true },
+    orderBy: { nome: 'asc' },
+  })
+  const consultores = usuarios.filter(podeSerConsultor).map((u) => ({ id: u.id, nome: u.nome }))
+  // O dono atual aparece mesmo se saiu do time depois.
+  if (!consultores.some((c) => c.id === solicitacao.consultorId)) {
+    consultores.unshift({
+      id: solicitacao.consultorId,
+      nome: `${solicitacao.consultor.nome} (fora do time)`,
+    })
+  }
+
   const catalogo = await catalogoProvider.listar({ apenasAtivos: true, porPagina: 500 })
   const produtos: ProdutoParaCorrecao[] = catalogo.itens.map((p) => ({
     id: p.id,
@@ -80,12 +95,14 @@ export default async function CorrigirSolicitacaoPage({
       <CabecalhoDaPagina
         sobrancelha={`Para ${solicitacao.cliente.nome}`}
         titulo={`Corrigir ${solicitacao.codigo}`}
-        descricao="Itens, entrega e carta. Cada mudança fica registrada no pedido, com o que era antes."
+        descricao="Consultor, itens, entrega e carta. Cada mudança fica registrada no pedido, com o que era antes."
       />
       <FormularioDeCorrecao
         produtos={produtos}
+        consultores={consultores}
         inicial={{
           solicitacaoId: solicitacao.id,
+          consultorId: solicitacao.consultorId,
           itens: solicitacao.itens.map((i) => ({
             id: i.id,
             produtoId: i.produtoId,

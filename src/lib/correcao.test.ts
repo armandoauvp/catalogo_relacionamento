@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { StatusSolicitacao } from '@prisma/client'
+import { Perfil, StatusSolicitacao } from '@prisma/client'
 import {
   alteracoesDaCorrecao,
   compradoIntacto,
   correcaoCabe,
+  podeSerConsultor,
   type DadosDaCorrecao,
   type ItemComparavel,
 } from './correcao'
@@ -28,6 +29,7 @@ const livro: ItemComparavel = {
 }
 
 const pedido: DadosDaCorrecao = {
+  consultor: 'Lilian Souza',
   entregaDestinatario: 'Maicon Benato',
   entregaCep: '95032030',
   entregaLogradouro: 'Rua Antônio Bolfe',
@@ -70,6 +72,12 @@ describe('o que mudou', () => {
     ])
   })
 
+  it('a troca de consultor fica registrada pelo nome', () => {
+    expect(alteracoesDaCorrecao(pedido, { ...pedido, consultor: 'Paula Reis' })).toEqual([
+      { campo: 'Consultor', antes: 'Lilian Souza', depois: 'Paula Reis' },
+    ])
+  })
+
   it('espaço em branco não conta como mudança', () => {
     expect(alteracoesDaCorrecao(pedido, { ...pedido, observacoes: '  ' })).toEqual([])
   })
@@ -100,5 +108,17 @@ describe('item já comprado', () => {
   it('não pode mudar de valor nem sair', () => {
     expect(compradoIntacto(cuia, { ...cuia, valorUnitario: '80.00' })).toBe(false)
     expect(compradoIntacto(cuia, undefined)).toBe(false)
+  })
+})
+
+describe('quem pode ficar com o pedido', () => {
+  it('quem está ativo e pode criar solicitação', () => {
+    expect(podeSerConsultor({ ativo: true, perfil: Perfil.consultor })).toBe(true)
+    expect(podeSerConsultor({ ativo: true, perfil: Perfil.admin_relacionamento })).toBe(true)
+  })
+
+  it('nunca quem foi desativado nem quem não cria solicitação', () => {
+    expect(podeSerConsultor({ ativo: false, perfil: Perfil.consultor })).toBe(false)
+    expect(podeSerConsultor({ ativo: true, perfil: Perfil.logistica })).toBe(false)
   })
 })

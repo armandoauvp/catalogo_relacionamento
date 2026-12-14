@@ -174,10 +174,11 @@ const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * Quanto cabe numa carta.
  *
  * É limite de folha: um texto mais longo não cabe no papel que a área usa. O
- * número é o que ela mediu nesse papel (pedido de 03/11/2026). A trava do banco
+ * número é o que ela mediu nesse papel (1150 em 03/11/2026; 1650 a pedido da
+ * Lilian, 14/12/2026). A trava do banco
  * nos modelos (`modelo_carta_texto_valido`) repete este valor, e muda junto.
  */
-export const LIMITE_DA_MENSAGEM = 1150
+export const LIMITE_DA_MENSAGEM = 1650
 
 /** Quanto ainda cabe, e se já passou. */
 export function espacoRestante(mensagem: string): { restam: number; excedeu: boolean } {
