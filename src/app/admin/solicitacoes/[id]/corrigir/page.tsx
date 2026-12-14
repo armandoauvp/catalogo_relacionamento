@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
 import { exigirPermissao } from '@/lib/auth-guards'
 import { catalogoProvider } from '@/lib/providers'
+import { trocaOConsultor } from '@/lib/permissions'
 import { correcaoCabe, podeSerConsultor } from '@/lib/correcao'
 import { ROTULO_STATUS } from '@/lib/status'
 import { CabecalhoDaPagina } from '@/components/pagina'
@@ -18,7 +19,7 @@ export default async function CorrigirSolicitacaoPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await exigirPermissao('solicitacao.editar')
+  const usuario = await exigirPermissao('solicitacao.editar')
   const { id } = await params
 
   const solicitacao = await db.solicitacao.findUnique({
@@ -100,6 +101,7 @@ export default async function CorrigirSolicitacaoPage({
       <FormularioDeCorrecao
         produtos={produtos}
         consultores={consultores}
+        trocaOConsultor={trocaOConsultor(usuario.email)}
         inicial={{
           solicitacaoId: solicitacao.id,
           consultorId: solicitacao.consultorId,

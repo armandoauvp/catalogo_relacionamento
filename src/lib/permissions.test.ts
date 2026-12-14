@@ -9,6 +9,7 @@ import {
   perfilEmVigor,
   perfisAoAlcance,
   trocaDePerfilLiberada,
+  trocaOConsultor,
   chegaSemConferirSku,
   pode,
   problemaAoMudarPerfil,
@@ -347,9 +348,9 @@ describe('perfil livre, fase de testes', () => {
 })
 
 describe('quem troca de perfil livremente', () => {
-  it('só as contas da lista, e só com a fase ligada', () => {
-    expect(trocaDePerfilLiberada('lilian.araujo@auvpconsultoria.com.br', true)).toBe(true)
-    expect(trocaDePerfilLiberada(' Armando.Custodio@auvp.com.br ', true)).toBe(true)
+  it('ninguém, desde 14/12/2026: vale o perfil gravado', () => {
+    expect(trocaDePerfilLiberada('lilian.araujo@auvpconsultoria.com.br', true)).toBe(false)
+    expect(trocaDePerfilLiberada(' Armando.Custodio@auvp.com.br ', true)).toBe(false)
     expect(trocaDePerfilLiberada('armando.custodio@auvp.com.br', false)).toBe(false)
   })
 
@@ -467,5 +468,13 @@ describe('Iniciativa do Livro', () => {
   it('só o Admin geral põe alguém no Produto', () => {
     const alcancam = todos.filter((p) => perfisAoAlcance(p).includes(Perfil.produto))
     expect(alcancam).toEqual([Perfil.admin])
+  })
+})
+
+describe('quem troca o consultor do pedido', () => {
+  it('só a Lilian', () => {
+    expect(trocaOConsultor(' Lilian.Araujo@auvpconsultoria.com.br ')).toBe(true)
+    expect(trocaOConsultor('armando.custodio@auvp.com.br')).toBe(false)
+    expect(trocaOConsultor(undefined)).toBe(false)
   })
 })

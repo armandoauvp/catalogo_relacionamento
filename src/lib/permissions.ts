@@ -495,9 +495,18 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
  * revisada como o resto das permissões.
  */
 export const QUEM_TROCA_DE_PERFIL: readonly string[] = [
-  'armando.custodio@auvp.com.br',
-  'lilian.araujo@auvpconsultoria.com.br',
+  // Desligada em 14/12/2026 (Armando): cada um fica no perfil gravado.
 ]
+
+/**
+ * Quem troca o consultor de um pedido na correção, para o pedido lançado no
+ * nome errado (Lilian, 14/12/2026). Os demais corrigem o resto do pedido.
+ */
+export const QUEM_TROCA_O_CONSULTOR: readonly string[] = ['lilian.araujo@auvpconsultoria.com.br']
+
+export function trocaOConsultor(email: string | null | undefined): boolean {
+  return !!email && QUEM_TROCA_O_CONSULTOR.includes(email.trim().toLowerCase())
+}
 
 /**
  * Quem dá o "Chegou" sem o SKU conferido no Tiny, para o pacote não parar

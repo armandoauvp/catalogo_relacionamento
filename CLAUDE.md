@@ -119,6 +119,8 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   entrega e carta (`corrigirSolicitacao`) enquanto `correcaoCabe`; item já
   comprado não muda nem sai. Cada campo vira uma linha em
   `SolicitacaoAlteracao`, com o antes e o depois, e o consultor também vê.
+  Trocar o consultor do pedido é só de quem está em `QUEM_TROCA_O_CONSULTOR`
+  (`trocaOConsultor`, a Lilian), conferido na action.
   Presente específico da casa (cuia, vela) é `doEstoque`: não passa pela fila
   de compras, e uma CHECK o limita ao item específico.
 - **Comprado não é chegado.** O Financeiro só marca "Comprado"; quem leva o
@@ -159,7 +161,8 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   configurados. Não afrouxe essas travas.
 - **Perfil livre é fase de testes, e só para quem está na lista.** `PERFIL_LIVRE`
   liga a troca de perfil no menu da conta, mas só para as contas de
-  `QUEM_TROCA_DE_PERFIL` (`trocaDePerfilLiberada`, em `permissions.ts`); os
+  `QUEM_TROCA_DE_PERFIL` (`trocaDePerfilLiberada`, em `permissions.ts`), hoje
+  vazia (Armando, 14/12/2026); os
   demais veem com o perfil gravado, que o Admin ajusta em Usuários. A escolha mora no token, nunca na coluna
   `perfil`, para que apagar a variável devolva a delimitação sem migrar nada.
   O domínio continua conferido.

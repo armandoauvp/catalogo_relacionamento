@@ -5,7 +5,7 @@ import { after } from 'next/server'
 import { OrigemProduto, Prisma, StatusSolicitacao } from '@prisma/client'
 import { db } from '@/lib/db'
 import { autorizarAction } from '@/lib/auth-guards'
-import { chegaSemConferirSku, filtroDeSolicitacoes, pode } from '@/lib/permissions'
+import { chegaSemConferirSku, filtroDeSolicitacoes, pode, trocaOConsultor } from '@/lib/permissions'
 import { proximoCodigo } from '@/lib/codigo'
 import { totalDosItens } from '@/lib/money'
 import { normalizarCpf } from '@/lib/cpf'
@@ -1103,6 +1103,9 @@ export async function corrigirSolicitacao(
 
     let consultorNovo = atual.consultor.nome
     if (dados.consultorId !== atual.consultorId) {
+      if (!trocaOConsultor(usuario.email)) {
+        return { ok: false, erro: 'Só a Lilian troca o consultor do pedido.' }
+      }
       const escolhido = await db.usuario.findUnique({
         where: { id: dados.consultorId },
         select: { nome: true, ativo: true, perfil: true },

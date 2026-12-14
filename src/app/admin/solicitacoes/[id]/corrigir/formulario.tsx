@@ -57,10 +57,12 @@ export function FormularioDeCorrecao({
   inicial,
   produtos,
   consultores,
+  trocaOConsultor,
 }: {
   inicial: Inicial
   produtos: ProdutoParaCorrecao[]
   consultores: { id: string; nome: string }[]
+  trocaOConsultor: boolean
 }) {
   const router = useRouter()
   const [salvando, iniciar] = useTransition()
@@ -152,6 +154,7 @@ export function FormularioDeCorrecao({
             <Label htmlFor="consultor">Em nome de quem está o pedido</Label>
             <Select
               id="consultor"
+              disabled={!trocaOConsultor}
               value={campos.consultorId}
               onChange={(e) => campo('consultorId', e.target.value)}
             >
@@ -162,8 +165,9 @@ export function FormularioDeCorrecao({
               ))}
             </Select>
             <p className="text-muted-foreground text-xs">
-              Para o pedido lançado no nome errado. O gasto do mês passa a contar para quem ficar
-              aqui, e é essa pessoa que acompanha o pedido.
+              {trocaOConsultor
+                ? 'Para o pedido lançado no nome errado. O gasto do mês passa a contar para quem ficar aqui, e é essa pessoa que acompanha o pedido.'
+                : 'Só a Lilian troca o consultor do pedido.'}
             </p>
           </CardContent>
         </Card>
