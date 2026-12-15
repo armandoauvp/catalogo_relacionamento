@@ -502,7 +502,7 @@ export const QUEM_TROCA_DE_PERFIL: readonly string[] = [
  * Quem troca o consultor de um pedido na correção, para o pedido lançado no
  * nome errado (Lilian, 14/12/2026). Os demais corrigem o resto do pedido.
  */
-export const QUEM_TROCA_O_CONSULTOR: readonly string[] = ['lilian.araujo@auvpconsultoria.com.br']
+export const QUEM_TROCA_O_CONSULTOR: readonly string[] = ['lilian@auvp.com.br']
 
 export function trocaOConsultor(email: string | null | undefined): boolean {
   return !!email && QUEM_TROCA_O_CONSULTOR.includes(email.trim().toLowerCase())

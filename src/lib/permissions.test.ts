@@ -473,7 +473,8 @@ describe('Iniciativa do Livro', () => {
 
 describe('quem troca o consultor do pedido', () => {
   it('só a Lilian', () => {
-    expect(trocaOConsultor(' Lilian.Araujo@auvpconsultoria.com.br ')).toBe(true)
+    expect(trocaOConsultor(' Lilian@auvp.com.br ')).toBe(true)
+    expect(trocaOConsultor('lilian.araujo@auvpconsultoria.com.br')).toBe(false)
     expect(trocaOConsultor('armando.custodio@auvp.com.br')).toBe(false)
     expect(trocaOConsultor(undefined)).toBe(false)
   })
