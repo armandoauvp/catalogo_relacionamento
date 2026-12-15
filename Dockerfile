@@ -23,6 +23,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npx prisma generate && npm run build
 
+# --- CLI do Prisma ----------------------------------------------------------
+# Instalado à parte, na versão do lockfile, para vir com as dependências dele:
+# copiar só `node_modules/prisma` deixa o `migrate deploy` sem o `effect`.
+FROM node:22-alpine AS prisma-cli
+WORKDIR /cli
+COPY package-lock.json ./lock.json
+RUN npm install --no-package-lock "prisma@$(node -p "require('./lock.json').packages['node_modules/prisma'].version")"
+
 # --- runtime ----------------------------------------------------------------
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -41,10 +49,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # Schema, migrations e o CLI do Prisma: as migrations são aplicadas na subida,
 # então o container precisa deles em runtime.
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
+COPY --from=prisma-cli --chown=nextjs:nodejs /cli/node_modules ./node_modules
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin ./node_modules/.bin
 
 COPY --chown=nextjs:nodejs docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
