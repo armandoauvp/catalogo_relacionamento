@@ -35,6 +35,10 @@ Duas configurações não são óbvias: `HOSTNAME=0.0.0.0`, para o Next aceitar
 conexão de fora do container, e o healthcheck em `127.0.0.1`, porque
 `localhost` resolve para IPv6 no Alpine e o servidor só escuta em IPv4.
 
+Com o banco na Neon, cadastre as duas conexões: `DATABASE_URL`, com pooler, que a
+aplicação usa, e `DATABASE_URL_UNPOOLED`, direta, que só as migrations da subida
+usam. Para copiar um banco para outro, `scripts/copiar-banco.sh`.
+
 ## Aplicação: Railway
 
 ### Primeira vez
