@@ -21,15 +21,7 @@ Dois destinos, com propósitos diferentes.
 V1 depende de servidor em quase tudo que o define: banco, sessão, permissões
 por perfil, geração de CSV e XLSX.
 
-## Aplicação: Coolify da AUVP
-
-Em `https://catalogo-relacionamento.prod.auvp.net`, pelo `Dockerfile`, com
-login pelo Keycloak. Projeto `catalogo-relacionamento` em
-`https://coolify.prod.auvp.net`.
-
-Todo push no `main` que passa na CI dispara o deploy, pelo job `deploy` de
-[`ci.yml`](../.github/workflows/ci.yml). Ele usa o secret `COOLIFY_TOKEN` do
-repositório: um token do Coolify só com a permissão **deploy**.
+## Imagem Docker
 
 Duas configurações não são óbvias: `HOSTNAME=0.0.0.0`, para o Next aceitar
 conexão de fora do container, e o healthcheck em `127.0.0.1`, porque
