@@ -130,10 +130,10 @@ preço dos seis produtos sem valor, e equipe e FAQ da Logística.
 Peça à TI um client `catalogo_relacionamento` no realm `master`
 ([configuração](10-entrega-ti.md#1-keycloak)), com:
 
-| Campo                           | Valor                                                               |
-| ------------------------------- | ------------------------------------------------------------------- |
-| Valid redirect URIs             | `https://catalogo-relacionamento.vercel.app/api/auth/callback/auvp` |
-| Valid post logout redirect URIs | `https://catalogo-relacionamento.vercel.app/login`                  |
+| Campo                           | Valor                                                          |
+| ------------------------------- | -------------------------------------------------------------- |
+| Valid redirect URIs             | `https://catalogo-logistica.vercel.app/api/auth/callback/auvp` |
+| Valid post logout redirect URIs | `https://catalogo-logistica.vercel.app/login`                  |
 
 Preencha `AUTH_OIDC_ISSUER` (`https://sso.auvp.com.br/realms/master`),
 `AUTH_OIDC_CLIENT_ID` e `AUTH_OIDC_CLIENT_SECRET`, e publique. Os dois botões

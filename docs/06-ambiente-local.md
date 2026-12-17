@@ -16,7 +16,7 @@ Railway nem SSO.
 ## Subir do zero
 
 ```bash
-git clone https://github.com/auvp/catalogo_relacionamento
+git clone https://github.com/armandoauvp/catalogo_relacionamento
 cd catalogo_relacionamento
 cp .env.example .env
 ```
