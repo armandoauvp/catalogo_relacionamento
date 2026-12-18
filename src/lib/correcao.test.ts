@@ -14,6 +14,7 @@ const cuia: ItemComparavel = {
   nome: 'Cuia AUVP + Vela',
   produtoId: null,
   urlExterna: 'https://loja.com/cuia',
+  comoComprar: null,
   valorUnitario: '95.00',
   quantidade: 1,
   doEstoque: false,
@@ -23,6 +24,7 @@ const livro: ItemComparavel = {
   nome: 'Livro - A arte de gastar dinheiro',
   produtoId: 'p1',
   urlExterna: null,
+  comoComprar: null,
   valorUnitario: '35.00',
   quantidade: 1,
   doEstoque: false,
@@ -42,6 +44,7 @@ const pedido: DadosDaCorrecao = {
   saudacaoCarta: 'Caro Maicon,',
   mensagemCarta: 'Obrigado pela parceria.',
   observacoes: null,
+  entregaDireta: 'Não',
   itens: [livro, cuia],
 }
 
@@ -120,5 +123,19 @@ describe('quem pode ficar com o pedido', () => {
   it('nunca quem foi desativado nem quem não cria solicitação', () => {
     expect(podeSerConsultor({ ativo: false, perfil: Perfil.consultor })).toBe(false)
     expect(podeSerConsultor({ ativo: true, perfil: Perfil.logistica })).toBe(false)
+  })
+})
+
+describe('entrega direta e como comprar na correção', () => {
+  it('ligar a entrega direta vira uma linha do histórico', () => {
+    expect(alteracoesDaCorrecao(pedido, { ...pedido, entregaDireta: 'Sim' })).toEqual([
+      { campo: 'Entrega direta ao cliente', antes: 'Não', depois: 'Sim' },
+    ])
+  })
+
+  it('a instrução de compra aparece no item', () => {
+    const semLink = { ...cuia, urlExterna: null, comoComprar: 'Fornecedor Private, com a Lilian' }
+    const [mudanca] = alteracoesDaCorrecao(pedido, { ...pedido, itens: [livro, semLink] })
+    expect(mudanca?.depois).toContain('como comprar: Fornecedor Private, com a Lilian')
   })
 })

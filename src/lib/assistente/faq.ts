@@ -113,6 +113,26 @@ export const FAQ: ItemDaFaq[] = [
     destaque: true,
   },
   {
+    id: 'entrega-direta',
+    pergunta: 'E se a loja entregar direto ao cliente?',
+    resposta:
+      'Na etapa da entrega, marque "O fornecedor entrega direto ao cliente". O pedido ganha o selo "Entrega direta", e o Financeiro compra pedindo à loja para entregar no endereço do cliente. Ele não passa pela Logística nem pelo Tiny: depois da compra, quem acompanha registra o rastreio da loja no detalhe do pedido e marca a entrega. Só vale quando todos os itens são comprados; o que sai do estoque da AUVP precisa da Logística. O Admin pode ligar ou desligar na correção, até a compra.',
+    href: '/solicitacoes/nova',
+    rotuloDoLink: 'Nova solicitação',
+    exige: 'solicitacao.criar',
+    termos: ['entrega direta', 'fornecedor', 'loja', 'direto', 'estoque', 'endereco', 'cliente'],
+  },
+  {
+    id: 'sem-link',
+    pergunta: 'O presente específico não tem link. Como peço?',
+    resposta:
+      'Deixe o link em branco e preencha "Sem link? Como comprar": o fornecedor, o contato ou quem encomenda. O Financeiro vê essa instrução na fila de compras, no lugar do link. Sem link e sem instrução, o item não entra.',
+    href: '/solicitacoes/nova',
+    rotuloDoLink: 'Nova solicitação',
+    exige: 'solicitacao.criar',
+    termos: ['link', 'especifico', 'como comprar', 'fornecedor', 'kit private', 'fora do catalogo'],
+  },
+  {
     id: 'catalogo',
     pergunta: 'Onde vejo os presentes disponíveis?',
     resposta:

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { OrigemProduto, StatusSolicitacao } from '@prisma/client'
 import {
   jaFoiEntregue,
+  problemaDaEntregaDireta,
   FLUXO_LINEAR,
   STATUS_PARA_APROVAR,
   caminhoDeEncaminhamento,
@@ -636,5 +637,47 @@ describe('presente já entregue não volta ao Tiny', () => {
     ]) {
       expect(jaFoiEntregue(s), s).toBe(false)
     }
+  })
+})
+
+describe('entrega direta ao cliente', () => {
+  const direta = { entregaDireta: true }
+  const comprado = StatusSolicitacao.comprado
+
+  it('comprado não vai à Logística: o próximo passo é a entrega', () => {
+    expect(transicaoPermitida(comprado, StatusSolicitacao.organizando_envio, direta)).toBe(false)
+    expect(transicaoPermitida(comprado, StatusSolicitacao.entregue, direta)).toBe(true)
+    expect(
+      validarMudancaDeStatus(comprado, StatusSolicitacao.organizando_envio, null, direta).ok,
+    ).toBe(false)
+    expect(proximoPasso(comprado, [], direta)?.destino).toBe(StatusSolicitacao.entregue)
+  })
+
+  it('o pedido comum segue pela chegada', () => {
+    expect(transicaoPermitida(comprado, StatusSolicitacao.organizando_envio)).toBe(true)
+    expect(transicaoPermitida(comprado, StatusSolicitacao.entregue)).toBe(false)
+  })
+
+  it('entregue e devolvido se marcam do comprado, com o rastreio da loja', () => {
+    expect(podeMarcarEntregue(comprado, 'AA123456789BR', direta)).toBe(true)
+    expect(podeMarcarEntregue(comprado, null, direta)).toBe(false)
+    expect(podeMarcarEntregue(comprado, 'AA123456789BR')).toBe(false)
+    expect(podeMarcarDevolvido(comprado, 'AA123456789BR', direta)).toBe(true)
+  })
+
+  it('o lote não manda para a expedição', () => {
+    const r = caminhoDeEncaminhamento(comprado, StatusSolicitacao.organizando_envio, [], direta)
+    expect(r.ok).toBe(false)
+  })
+
+  it('só vale com todos os itens comprados', () => {
+    const especifico = { produtoId: null, quantidade: 1 }
+    const daCasa = { produtoId: null, quantidade: 1, doEstoque: true, nome: 'Cuia' }
+    expect(problemaDaEntregaDireta([especifico])).toBeNull()
+    expect(problemaDaEntregaDireta([especifico, daCasa])).toContain('Cuia')
+  })
+
+  it('o consultor lê que a loja leva', () => {
+    expect(oQueAconteceAgora(comprado, direta)).toContain('loja leva ao cliente')
   })
 })

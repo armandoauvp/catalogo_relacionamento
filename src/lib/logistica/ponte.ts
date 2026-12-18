@@ -141,12 +141,13 @@ export async function sincronizarDemandaDoPresente(
     select: { id: true, concluidaEm: true },
   })
 
-  // Teste não ocupa a trilha da Logística, que mede o trabalho de verdade.
-  const { teste } = await tx.solicitacao.findUniqueOrThrow({
+  // Teste não ocupa a trilha da Logística, que mede o trabalho de verdade; a
+  // entrega direta não passa por ela, a loja leva ao cliente.
+  const { teste, entregaDireta } = await tx.solicitacao.findUniqueOrThrow({
     where: { id: solicitacaoId },
-    select: { teste: true },
+    select: { teste: true, entregaDireta: true },
   })
-  if (destino === 'arquivar' || teste) {
+  if (destino === 'arquivar' || teste || entregaDireta) {
     if (existente)
       await tx.demandaLogistica.update({ where: { id: existente.id }, data: { ativa: false } })
     return

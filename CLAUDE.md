@@ -107,6 +107,11 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   coluna "Estoque" da planilha da área: `estoque_interno` não passa pelo
   Financeiro, `mediante_pedido` passa. A contagem de peças é refinamento
   opcional, e a área não a mantém hoje.
+- **Entrega direta não passa pela Logística.** O pedido marcado
+  `entregaDireta` (Daniela, 18/12/2026) é todo comprado e a loja leva ao
+  cliente: fora do Recebimento, do Tiny e da trilha, com "Entregue" como passo
+  depois de "Comprado" (`problemaDaEntregaDireta`, `src/lib/status.ts`). O
+  item específico sem link diz como comprar (`comoComprar`, CHECK).
 - **Estoque não passa pelo Financeiro.** Solicitação com tudo em estoque é
   liberada para envio na própria aprovação (`proximoDepoisDaAprovacao`). O
   atalho pula o Financeiro, nunca a aprovação, nada vai do pedido do consultor

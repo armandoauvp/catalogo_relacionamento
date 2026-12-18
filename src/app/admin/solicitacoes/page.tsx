@@ -180,6 +180,7 @@ export default async function AdminSolicitacoesPage({
     id: s.id,
     codigo: s.codigo,
     teste: s.teste,
+    entregaDireta: s.entregaDireta,
     data: formatarData(s.dataSolicitacao),
     consultor: s.consultor.nome,
     consultorId: s.consultor.id,

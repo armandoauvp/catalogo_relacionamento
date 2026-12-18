@@ -27,6 +27,10 @@ const camposDoItem = z.object({
   ),
   descricaoLivre: textoOpcional,
   urlExterna: urlOpcional,
+  // Sem link (o Kit Private), diz como o Financeiro compra.
+  comoComprar: textoOpcional.refine((v) => !v || v.length <= 500, {
+    message: 'Use até 500 caracteres.',
+  }),
   valorUnitario: valorSchema,
   quantidade: z.coerce.number().int().min(1, 'Quantidade mínima é 1.').default(1),
 })
@@ -34,7 +38,12 @@ const camposDoItem = z.object({
 export const itemSchema = camposDoItem.superRefine(conferirItem)
 
 function conferirItem(
-  item: { produtoId: string | null; descricaoLivre: string | null; urlExterna: string | null },
+  item: {
+    produtoId: string | null
+    descricaoLivre: string | null
+    urlExterna: string | null
+    comoComprar: string | null
+  },
   ctx: z.RefinementCtx,
 ) {
   {
@@ -59,11 +68,18 @@ function conferirItem(
       return
     }
 
-    if (especifico && !item.urlExterna) {
+    if (especifico && !item.urlExterna && !item.comoComprar) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Presente específico exige o link onde comprar.',
+        message: 'Informe o link onde comprar ou, sem link, como o Financeiro compra.',
         path: ['urlExterna'],
+      })
+    }
+    if (deCatalogo && item.comoComprar) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Item do catálogo já diz onde comprar.',
+        path: ['comoComprar'],
       })
     }
   }
@@ -93,6 +109,7 @@ export const solicitacaoSchema = enderecoEntregaSchema
       .max(LIMITE_DA_SAUDACAO, `Use até ${LIMITE_DA_SAUDACAO} caracteres na saudação.`)
       .default(''),
     observacoes: textoOpcional,
+    entregaDireta: z.boolean().default(false),
     itens: z.array(itemSchema).min(1, 'Adicione pelo menos um item.'),
   })
   .refine((d) => d.motivo !== MotivoEnvio.outro || Boolean(d.motivoOutro), {
@@ -118,6 +135,7 @@ export const correcaoSchema = enderecoEntregaSchema
       .max(LIMITE_DA_SAUDACAO, `Use até ${LIMITE_DA_SAUDACAO} caracteres na saudação.`)
       .default(''),
     observacoes: textoOpcional,
+    entregaDireta: z.boolean().default(false),
     itens: z
       .array(
         camposDoItem

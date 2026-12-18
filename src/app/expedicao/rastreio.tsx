@@ -32,6 +32,7 @@ export function Rastreio({
   entregueNosCorreiosEm = null,
   devolucao = null,
   doTiny = false,
+  entregaDireta = false,
 }: {
   solicitacaoId: string
   status: StatusSolicitacao
@@ -43,6 +44,8 @@ export function Rastreio({
   devolucao?: { desde: string; voltouEm: string | null } | null
   /** O código veio do Tiny: fica só para leitura, e se corrige lá. */
   doTiny?: boolean
+  /** A loja entrega direto ao cliente: entregue já a partir de "Comprado". */
+  entregaDireta?: boolean
 }) {
   const router = useRouter()
   const [salvando, iniciar] = useTransition()
@@ -54,8 +57,9 @@ export function Rastreio({
 
   const mudou = codigo !== (rastreio ?? '') || transporte !== (transportadora ?? '')
   // Em devolução, o botão de entregue some: o pacote está voltando.
-  const podeDevolver = Boolean(devolucao) && podeMarcarDevolvido(status, rastreio)
-  const podeEntregar = !devolucao && podeMarcarEntregue(status, rastreio)
+  const podeDevolver =
+    Boolean(devolucao) && podeMarcarDevolvido(status, rastreio, { entregaDireta })
+  const podeEntregar = !devolucao && podeMarcarEntregue(status, rastreio, { entregaDireta })
 
   function salvar() {
     setErro(null)

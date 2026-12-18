@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EntregaDiretaNaCompra } from '@/components/selo-entrega-direta'
 import { exigirPermissao } from '@/lib/auth-guards'
 import { pode } from '@/lib/permissions'
 import type { Route } from 'next'
@@ -88,12 +89,15 @@ export default async function FilaDeComprasPage({
       quantidade: i.quantidade,
       valor: formatarBRL(i.valor),
       link: siteDeCompra(i.site, i.categoria)?.url ?? null,
+      // Sem link, a instrução de como comprar (do item ou do cadastro).
+      comoComprar: i.site ? null : i.notaDeCompra,
       consultor: i.consultorNome,
       cliente: i.clienteNome,
       emOutrasLojas: pendentes.filter(
         (o) => o.solicitacaoId === i.solicitacaoId && o.fornecedor.chave !== i.fornecedor.chave,
       ).length,
       nota: i.nota ? { texto: i.nota.texto, autor: i.nota.autor } : null,
+      entregaDireta: i.entregaDireta,
     })),
   }))
   const aguardando = itens.filter((i) => i.status === 'aguardando_compra')
@@ -217,6 +221,9 @@ export default async function FilaDeComprasPage({
                       </div>
                       {item.nota ? (
                         <NotaDoPedido texto={item.nota.texto} autor={item.nota.autor} />
+                      ) : null}
+                      {item.entregaDireta ? (
+                        <EntregaDiretaNaCompra endereco={item.entregaDireta} />
                       ) : null}
                     </TableCell>
                     <TableCell className="max-w-44">

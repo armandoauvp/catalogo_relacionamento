@@ -55,6 +55,15 @@ describe('item da solicitação', () => {
     expect(r.success).toBe(false)
   })
 
+  it('aceita presente específico sem link quando diz como comprar', () => {
+    const r = itemSchema.safeParse({
+      descricaoLivre: 'Kit Private',
+      comoComprar: 'Fornecedor do Kit Private, pela Lilian',
+      valorUnitario: '0',
+    })
+    expect(r.success).toBe(true)
+  })
+
   it('recusa item que é catálogo e específico ao mesmo tempo', () => {
     const r = itemSchema.safeParse({
       produtoId: 'p1',

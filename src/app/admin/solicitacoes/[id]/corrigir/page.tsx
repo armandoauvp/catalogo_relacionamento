@@ -110,6 +110,7 @@ export default async function CorrigirSolicitacaoPage({
             produtoId: i.produtoId,
             descricaoLivre: i.descricaoLivre ?? '',
             urlExterna: i.urlExterna ?? '',
+            comoComprar: i.comoComprar ?? '',
             valorUnitario: i.valorUnitario.toFixed(2),
             quantidade: i.quantidade,
             doEstoque: i.doEstoque,
@@ -128,6 +129,7 @@ export default async function CorrigirSolicitacaoPage({
           saudacaoCarta: solicitacao.saudacaoCarta ?? '',
           mensagemCarta: solicitacao.mensagemCarta,
           observacoes: solicitacao.observacoes ?? '',
+          entregaDireta: solicitacao.entregaDireta,
         }}
       />
     </>

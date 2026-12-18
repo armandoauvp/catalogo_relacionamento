@@ -202,8 +202,24 @@ export function contaNoSaldo(status: StatusSolicitacao): boolean {
  * É a fonte única: a tela do Admin monta o seletor com isso, e a action de
  * mudança de status valida com isso.
  */
-export function transicoesPermitidas(atual: StatusSolicitacao): StatusSolicitacao[] {
+export function transicoesPermitidas(
+  atual: StatusSolicitacao,
+  contexto: ContextoDoPedido = {},
+): StatusSolicitacao[] {
   if (ehTerminal(atual)) return []
+  // Entrega direta: comprado, a loja leva ao cliente. Não há chegada à
+  // Logística, e o próximo passo é a entrega (ou a devolução).
+  if (contexto.entregaDireta && atual === StatusSolicitacao.comprado) {
+    return [
+      StatusSolicitacao.entregue,
+      StatusSolicitacao.aguardando_compra,
+      StatusSolicitacao.aguardando_aprovacao,
+      StatusSolicitacao.pendente,
+      StatusSolicitacao.deu_problema,
+      StatusSolicitacao.devolvido,
+      StatusSolicitacao.cancelado,
+    ]
+  }
 
   // De "deu problema" volta-se para qualquer etapa anterior do fluxo linear,
   // ou cancela-se. Não se sabe de onde veio, então o fluxo inteiro é oferecido
@@ -240,8 +256,31 @@ export function transicoesPermitidas(atual: StatusSolicitacao): StatusSolicitaca
   return proximos
 }
 
-export function transicaoPermitida(atual: StatusSolicitacao, novo: StatusSolicitacao): boolean {
-  return transicoesPermitidas(atual).includes(novo)
+export function transicaoPermitida(
+  atual: StatusSolicitacao,
+  novo: StatusSolicitacao,
+  contexto: ContextoDoPedido = {},
+): boolean {
+  return transicoesPermitidas(atual, contexto).includes(novo)
+}
+
+/** O que muda o caminho do pedido além do status. */
+export type ContextoDoPedido = {
+  /** O fornecedor entrega direto ao cliente: não passa pela Logística. */
+  entregaDireta?: boolean
+}
+
+/**
+ * Pedido com entrega direta é todo comprado e levado pela loja: item que sai
+ * do estoque da AUVP precisaria da Logística, o que a entrega direta pula
+ * (Daniela, 18/12/2026). Devolve o problema, ou null.
+ */
+export function problemaDaEntregaDireta(
+  itens: readonly (ItemParaDecisao & { nome?: string })[],
+): string | null {
+  const daCasa = itens.find((i) => !precisaDeCompra([i]))
+  if (!daCasa) return null
+  return `${daCasa.nome ?? 'Um item'} sai do estoque da AUVP: na entrega direta, todos os itens são comprados e a loja leva ao cliente.`
 }
 
 /**
@@ -268,17 +307,33 @@ export function ehChegadaDoItem(atual: StatusSolicitacao, novo: StatusSolicitaca
  * Quando a expedição pode dar o pedido como entregue. Sem rastreio não há o que
  * acompanhar: quem marca precisa ter visto o pedido sair.
  */
-export function podeMarcarEntregue(status: StatusSolicitacao, rastreio: string | null): boolean {
-  return status === StatusSolicitacao.organizando_envio && Boolean(rastreio)
+export function podeMarcarEntregue(
+  status: StatusSolicitacao,
+  rastreio: string | null,
+  contexto: ContextoDoPedido = {},
+): boolean {
+  return emEnvio(status, contexto) && Boolean(rastreio)
+}
+
+/** Saiu ou está para sair: na expedição, ou comprado com entrega direta. */
+function emEnvio(status: StatusSolicitacao, contexto: ContextoDoPedido): boolean {
+  return (
+    status === StatusSolicitacao.organizando_envio ||
+    (Boolean(contexto.entregaDireta) && status === StatusSolicitacao.comprado)
+  )
 }
 
 /**
  * Quando a expedição pode dar o pacote como devolvido: depois que saiu, com
  * rastreio para dizer que saiu, e antes de alguém já ter marcado.
  */
-export function podeMarcarDevolvido(status: StatusSolicitacao, rastreio: string | null): boolean {
+export function podeMarcarDevolvido(
+  status: StatusSolicitacao,
+  rastreio: string | null,
+  contexto: ContextoDoPedido = {},
+): boolean {
   return (
-    (status === StatusSolicitacao.organizando_envio || status === StatusSolicitacao.entregue) &&
+    (emEnvio(status, contexto) || status === StatusSolicitacao.entregue) &&
     Boolean(rastreio?.trim())
   )
 }
@@ -301,6 +356,7 @@ export function validarMudancaDeStatus(
   atual: StatusSolicitacao,
   novo: StatusSolicitacao,
   motivo?: string | null,
+  contexto: ContextoDoPedido = {},
 ): ResultadoValidacao {
   if (atual === novo) {
     return { ok: false, erro: 'A solicitação já está nesse status.' }
@@ -313,7 +369,14 @@ export function validarMudancaDeStatus(
     }
   }
 
-  if (!transicaoPermitida(atual, novo)) {
+  if (contexto.entregaDireta && ehChegadaDoItem(atual, novo)) {
+    return {
+      ok: false,
+      erro: 'Entrega direta não passa pela Logística: a loja leva ao cliente, e o próximo passo é marcar a entrega.',
+    }
+  }
+
+  if (!transicaoPermitida(atual, novo, contexto)) {
     return {
       ok: false,
       erro: `Não é possível ir de "${ROTULO_STATUS[atual]}" para "${ROTULO_STATUS[novo]}".`,
@@ -404,6 +467,7 @@ export function caminhoDeEncaminhamento(
   atual: StatusSolicitacao,
   destino: Encaminhamento,
   itens: readonly ItemParaDecisao[],
+  contexto: ContextoDoPedido = {},
 ): CaminhoDeEncaminhamento {
   const alvo =
     destino === 'automatico'
@@ -431,7 +495,11 @@ export function caminhoDeEncaminhamento(
     }
   }
 
-  if (transicaoPermitida(atual, alvo)) {
+  if (contexto.entregaDireta && ehChegadaDoItem(atual, alvo)) {
+    return { ok: false, erro: 'Entrega direta não passa pela Logística.' }
+  }
+
+  if (transicaoPermitida(atual, alvo, contexto)) {
     return { ok: true, passos: [alvo] }
   }
 
@@ -478,7 +546,17 @@ export type ProximoPasso = {
 export function proximoPasso(
   status: StatusSolicitacao,
   itens: readonly ItemParaDecisao[],
+  contexto: ContextoDoPedido = {},
 ): ProximoPasso | null {
+  if (contexto.entregaDireta && status === StatusSolicitacao.comprado) {
+    return {
+      destino: StatusSolicitacao.entregue,
+      rotulo: 'Marcar como entregue',
+      explicacao:
+        'Entrega direta: a loja leva ao cliente, sem passar pela Logística nem pelo Tiny.',
+      aprovacao: false,
+    }
+  }
   switch (status) {
     case StatusSolicitacao.pendente:
     case StatusSolicitacao.aguardando_aprovacao: {
@@ -544,7 +622,13 @@ const O_QUE_ACONTECE_AGORA: Record<StatusSolicitacao, string> = {
   cancelado: 'Cancelada. O motivo está no histórico.',
 }
 
-export function oQueAconteceAgora(status: StatusSolicitacao): string {
+export function oQueAconteceAgora(
+  status: StatusSolicitacao,
+  contexto: ContextoDoPedido = {},
+): string {
+  if (contexto.entregaDireta && status === StatusSolicitacao.comprado) {
+    return 'Comprado com entrega direta: a loja leva ao cliente. O rastreio aparece aqui quando a loja informar.'
+  }
   return O_QUE_ACONTECE_AGORA[status]
 }
 

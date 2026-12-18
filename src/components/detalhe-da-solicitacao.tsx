@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/table'
 import { LinhaDoTempo } from '@/components/linha-do-tempo'
 import { HistoricoDoRastreio } from '@/components/historico-do-rastreio'
+import { SeloEntregaDireta } from '@/components/selo-entrega-direta'
 
 /**
  * Corpo do detalhe de uma solicitação.
@@ -55,9 +56,14 @@ export function DetalheDaSolicitacao({
   // A janela é a da correção do pedido, "Deu problema" inclusive; quem chama já
   // sabe se o pedido foi ao Tiny, e a action confere de novo.
   const podeTrocarLink = trocarLink
+  // Na entrega direta, quem posta é a loja, e o pedido sai já de "Comprado".
+  const emEnvio =
+    solicitacao.status === 'organizando_envio' ||
+    (solicitacao.entregaDireta && solicitacao.status === 'comprado')
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
+      {solicitacao.entregaDireta ? <SeloEntregaDireta className="lg:col-span-3" /> : null}
       <div className="space-y-6 lg:col-span-2">
         <Card className="overflow-hidden">
           <CardHeader className="pb-4">
@@ -104,6 +110,11 @@ export function DetalheDaSolicitacao({
                       {item.produto?.notaDeCompra ? (
                         <span className="text-muted-foreground mt-0.5 block truncate text-xs">
                           {item.produto.notaDeCompra}
+                        </span>
+                      ) : null}
+                      {item.comoComprar ? (
+                        <span className="text-muted-foreground mt-0.5 block text-xs">
+                          Como comprar: {item.comoComprar}
                         </span>
                       ) : null}
                     </TableCell>
@@ -192,10 +203,9 @@ export function DetalheDaSolicitacao({
         <CartaoDeRastreio
           rastreio={solicitacao.rastreio}
           transportadora={solicitacao.transportadora}
-          aindaNaoEntregue={solicitacao.status === 'organizando_envio'}
-          aindaNaoDevolvido={
-            solicitacao.status === 'organizando_envio' || solicitacao.status === 'entregue'
-          }
+          aindaNaoEntregue={emEnvio}
+          aindaNaoDevolvido={emEnvio || solicitacao.status === 'entregue'}
+          entregaDireta={solicitacao.entregaDireta}
         />
 
         <Card>
@@ -293,6 +303,7 @@ function CartaoDeRastreio({
   transportadora,
   aindaNaoEntregue,
   aindaNaoDevolvido,
+  entregaDireta,
 }: {
   rastreio: string | null
   transportadora: string | null
@@ -300,6 +311,7 @@ function CartaoDeRastreio({
   aindaNaoEntregue: boolean
   /** O pacote saiu e ninguém marcou a devolução: a dos Correios vira aviso. */
   aindaNaoDevolvido: boolean
+  entregaDireta: boolean
 }) {
   return (
     <Card>
@@ -323,7 +335,9 @@ function CartaoDeRastreio({
           </>
         ) : (
           <p className="text-muted-foreground">
-            Ainda sem código. Ele aparece aqui quando a expedição posta o presente.
+            {entregaDireta
+              ? 'Ainda sem código. Ele aparece aqui quando a loja informar o envio.'
+              : 'Ainda sem código. Ele aparece aqui quando a expedição posta o presente.'}
           </p>
         )}
       </CardContent>

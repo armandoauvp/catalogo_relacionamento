@@ -88,7 +88,7 @@ export default async function MinhaSolicitacaoPage({
         className="bg-muted/40 mb-6 space-y-3 rounded-lg border px-4 py-3 text-sm"
         data-tour="o-que-acontece"
       >
-        <p>{oQueAconteceAgora(solicitacao.status)}</p>
+        <p>{oQueAconteceAgora(solicitacao.status, solicitacao)}</p>
         {podeConfirmar ? <ConfirmarRecebimento solicitacaoId={solicitacao.id} /> : null}
       </div>
 

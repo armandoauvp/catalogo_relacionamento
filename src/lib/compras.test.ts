@@ -73,6 +73,7 @@ describe('compra por fornecedor', () => {
     precisaComprar: true,
     compradoEm: null as Date | null,
     nota: null,
+    entregaDireta: null as string | null,
   }
   const item = (
     itemId: string,

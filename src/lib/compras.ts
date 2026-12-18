@@ -50,6 +50,11 @@ export type ItemParaCompra = {
   compradoEm: Date | null
   /** O recado de quem pôs o pedido no status atual (`notaDoStatus`). */
   nota: NotaDoStatus | null
+  /**
+   * A loja entrega direto ao cliente: o endereço a informar na compra, numa
+   * linha. Nulo no pedido comum, que vai para o estoque.
+   */
+  entregaDireta: string | null
 }
 
 export type NotaDoStatus = { texto: string; autor: string; quando: Date }
@@ -148,7 +153,8 @@ export async function filaDeCompras(filtro: FiltroDaFila = {}): Promise<ItemPara
   return solicitacoes.flatMap((s) =>
     s.itens.map((item) => {
       const site = linkDoItem(item)
-      const notaDeCompra = item.produto?.notaDeCompra ?? null
+      // O específico sem link diz como comprar; vale como a nota do cadastro.
+      const notaDeCompra = item.comoComprar ?? item.produto?.notaDeCompra ?? null
       const categoria = item.produto?.categoria.nome ?? null
       return {
         itemId: item.id,
@@ -170,9 +176,27 @@ export async function filaDeCompras(filtro: FiltroDaFila = {}): Promise<ItemPara
         precisaComprar: precisaDeCompra([item]),
         compradoEm: item.compradoEm,
         nota: notaDoStatus(s.historico, s.status),
+        entregaDireta: s.entregaDireta ? enderecoEmLinha(s) : null,
       }
     }),
   )
+}
+
+/** O endereço de entrega numa linha, como a loja pede. */
+export function enderecoEmLinha(s: {
+  entregaDestinatario: string
+  entregaLogradouro: string
+  entregaNumero: string
+  entregaComplemento: string | null
+  entregaBairro: string
+  entregaCidade: string
+  entregaUf: string
+  entregaCep: string
+}): string {
+  const rua = [s.entregaLogradouro, s.entregaNumero, s.entregaComplemento]
+    .filter(Boolean)
+    .join(', ')
+  return `${s.entregaDestinatario} · ${rua} · ${s.entregaBairro} · ${s.entregaCidade}/${s.entregaUf} · CEP ${s.entregaCep}`
 }
 
 /** O item ainda espera o Financeiro: a solicitação está na compra e ninguém o marcou. */

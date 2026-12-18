@@ -287,7 +287,8 @@ const PEDIDO_COMPRADO = {
  */
 export async function itensACaminho(): Promise<ItemACaminho[]> {
   const solicitacoes = await db.solicitacao.findMany({
-    where: { status: StatusSolicitacao.comprado },
+    // A entrega direta não chega: a loja leva ao cliente.
+    where: { status: StatusSolicitacao.comprado, entregaDireta: false },
     select: PEDIDO_COMPRADO,
   })
   const nome = (i: { produto: { nome: string } | null; descricaoLivre: string | null }) =>
@@ -339,7 +340,7 @@ export async function avisosDaExpedicao(): Promise<{ prontos: number; aCaminho: 
         OR: [{ tinyStatus: null }, { tinyStatus: { notIn: ['enviado', 'entregue'] } }],
       },
     }),
-    db.solicitacao.count({ where: { status: StatusSolicitacao.comprado } }),
+    db.solicitacao.count({ where: { status: StatusSolicitacao.comprado, entregaDireta: false } }),
   ])
   return { prontos, aCaminho }
 }
@@ -427,7 +428,8 @@ export function entraNaAba(item: ItemDoRecebimento, aba: AbaDoRecebimento): bool
  */
 export async function pedidosACaminho(): Promise<PedidoACaminho[]> {
   const solicitacoes = await db.solicitacao.findMany({
-    where: { status: StatusSolicitacao.comprado },
+    // A entrega direta não chega: a loja leva ao cliente.
+    where: { status: StatusSolicitacao.comprado, entregaDireta: false },
     select: PEDIDO_COMPRADO,
   })
   return solicitacoes

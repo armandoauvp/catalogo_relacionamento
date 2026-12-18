@@ -1,5 +1,6 @@
 'use client'
 
+import { EntregaDiretaNaCompra } from '@/components/selo-entrega-direta'
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -33,6 +34,10 @@ export type ItemDoFornecedor = {
   emOutrasLojas: number
   /** O recado de quem pôs o pedido aqui, como "troquei o link do vinho". */
   nota: { texto: string; autor: string } | null
+  /** Sem link: como comprar, do item ou do cadastro. */
+  comoComprar: string | null
+  /** O endereço do cliente, quando a loja entrega direto a ele. */
+  entregaDireta: string | null
 }
 
 export type GrupoNaTela = {
@@ -237,7 +242,15 @@ export function PorFornecedor({
                           ? ` · +${i.emOutrasLojas} ${i.emOutrasLojas === 1 ? 'item' : 'itens'} em outra loja`
                           : ''}
                       </p>
+                      {i.comoComprar ? (
+                        <p className="mt-1 text-xs">
+                          <span className="font-medium">Como comprar:</span> {i.comoComprar}
+                        </p>
+                      ) : null}
                       {i.nota ? <NotaDoPedido {...i.nota} /> : null}
+                      {i.entregaDireta ? (
+                        <EntregaDiretaNaCompra endereco={i.entregaDireta} />
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-4 pl-7 sm:pl-0">

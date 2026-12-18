@@ -1,5 +1,6 @@
 'use client'
 
+import { SeloEntregaDireta } from '@/components/selo-entrega-direta'
 import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -24,6 +25,7 @@ type ItemDoFormulario = {
   produtoId: string | null
   descricaoLivre: string
   urlExterna: string
+  comoComprar: string
   valorUnitario: string
   quantidade: number
   doEstoque: boolean
@@ -47,6 +49,7 @@ type Inicial = {
   saudacaoCarta: string
   mensagemCarta: string
   observacoes: string
+  entregaDireta: boolean
 }
 
 /**
@@ -132,6 +135,7 @@ export function FormularioDeCorrecao({
           produtoId: i.produtoId,
           descricaoLivre: i.produtoId ? null : i.descricaoLivre,
           urlExterna: i.produtoId ? null : i.urlExterna,
+          comoComprar: i.produtoId ? null : i.comoComprar,
           valorUnitario: i.produtoId ? '0' : i.valorUnitario,
           quantidade: i.quantidade,
           doEstoque: i.produtoId ? false : i.doEstoque,
@@ -188,6 +192,7 @@ export function FormularioDeCorrecao({
                     produtoId: null,
                     descricaoLivre: '',
                     urlExterna: '',
+                    comoComprar: '',
                     valorUnitario: '',
                     quantidade: 1,
                     doEstoque: false,
@@ -299,6 +304,14 @@ export function FormularioDeCorrecao({
                         />
                       </div>
                     </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor={`${item.chave}-como`}>Sem link? Como comprar</Label>
+                      <Input
+                        id={`${item.chave}-como`}
+                        value={item.comoComprar}
+                        onChange={(e) => mudar(item.chave, { comoComprar: e.target.value })}
+                      />
+                    </div>
                     <label className="flex items-start gap-2 text-sm">
                       <input
                         type="checkbox"
@@ -391,6 +404,21 @@ export function FormularioDeCorrecao({
             <CardTitle className="text-base">Entrega</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="accent-primary mt-0.5 size-4"
+                checked={campos.entregaDireta}
+                onChange={(e) => campo('entregaDireta', e.target.checked)}
+              />
+              <span>
+                O fornecedor entrega direto ao cliente
+                <span className="text-muted-foreground block text-xs">
+                  Não passa pela Logística nem pelo Tiny. Só com todos os itens comprados.
+                </span>
+              </span>
+            </label>
+            {campos.entregaDireta ? <SeloEntregaDireta compacto /> : null}
             <div className="space-y-1.5">
               <Label htmlFor="destinatario">Quem recebe</Label>
               <Input

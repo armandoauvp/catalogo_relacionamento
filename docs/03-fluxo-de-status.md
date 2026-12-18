@@ -198,3 +198,31 @@ transição: o status gravado continua o mesmo (pedido do Murilo, 30/11/2026).
 A expedição não é um perfil novo: ela trabalha fora desta ferramenta, e quem
 abre a tela é Admin ou Financeiro (`expedicao.verFila`). A carta que acompanha
 o presente continua sendo escrita fora do sistema, por decisão da área.
+
+## Entrega direta ao cliente
+
+Raro: a loja entrega o presente no endereço do cliente, sem passar pelo estoque
+(Daniela, 18/12/2026). O consultor marca na etapa da entrega, e o Admin liga ou
+desliga na correção até a compra; cada troca vira linha em
+`SolicitacaoAlteracao`. O campo é `Solicitacao.entregaDireta`, e as regras
+moram em `src/lib/status.ts`, recebendo `{ entregaDireta }` como contexto.
+
+- **Só com todos os itens comprados** (`problemaDaEntregaDireta`): o item que
+  sai do estoque da AUVP precisaria da Logística. `criarSolicitacao` e
+  `corrigirSolicitacao` conferem; não há CHECK, porque a regra cruza o item e
+  a origem do produto.
+- **Selo grande "Entrega direta"** na fila de compras, com o endereço do cliente
+  numa linha para a loja, no detalhe, na Gestão e na revisão do pedido.
+- **Comprado, não chega:** fica fora do Recebimento (`pedidosACaminho`), do
+  "Chegou" (`receberItem`, `receberPedido` e o lote recusam), da trilha da
+  Logística (`ponte.ts`) e, por nunca ir a "Organizando envio", do Tiny.
+- **Do comprado para a entrega:** o próximo passo é "Entregue". Quem tem
+  `expedicao.registrarRastreio` registra o rastreio da loja no detalhe do
+  pedido, e entregue e devolvido se marcam dali, como na expedição.
+
+## Item específico sem link
+
+O presente específico tem o link onde comprar, a instrução de como comprar
+(`SolicitacaoItem.comoComprar`, "fornecedor do Kit Private") ou os dois. A
+CHECK `item_catalogo_ou_especifico` garante. Na fila de compras a instrução
+vale como a nota de compra do cadastro.

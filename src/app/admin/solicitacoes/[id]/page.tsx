@@ -1,6 +1,7 @@
 import Link from 'next/link'
+import { Rastreio } from '@/app/expedicao/rastreio'
 import { notFound } from 'next/navigation'
-import type { StatusSolicitacao } from '@prisma/client'
+import { StatusSolicitacao } from '@prisma/client'
 import { db } from '@/lib/db'
 import { exigirPermissao } from '@/lib/auth-guards'
 import { pode } from '@/lib/permissions'
@@ -72,10 +73,17 @@ export default async function DetalheSolicitacaoPage({
   const cabe = (destino: StatusSolicitacao) =>
     (pode(usuario.perfil, 'compras.operar') || !ehPassoDeCompra(solicitacao.status, destino)) &&
     (pode(usuario.perfil, 'expedicao.receberItem') || !ehChegadaDoItem(solicitacao.status, destino))
-  const proximos = transicoesPermitidas(solicitacao.status).filter(cabe)
+  const contexto = { entregaDireta: solicitacao.entregaDireta }
+  const proximos = transicoesPermitidas(solicitacao.status, contexto).filter(cabe)
   const podeAlterar = pode(usuario.perfil, 'solicitacao.alterarStatus')
 
-  const passo = proximoPasso(solicitacao.status, solicitacao.itens)
+  const passo = proximoPasso(solicitacao.status, solicitacao.itens, contexto)
+  // A entrega direta não passa pela expedição: o rastreio da loja entra aqui.
+  const rastreioAqui =
+    solicitacao.entregaDireta &&
+    pode(usuario.perfil, 'expedicao.registrarRastreio') &&
+    (solicitacao.status === StatusSolicitacao.comprado ||
+      solicitacao.status === StatusSolicitacao.entregue)
   const proximo = passo && cabe(passo.destino) ? passo : null
   const carta = situacaoDaCarta(solicitacao)
   const podeCorrigir =
@@ -145,6 +153,22 @@ export default async function DetalheSolicitacaoPage({
                 ) : null}
               </CardContent>
             </Card>
+            {rastreioAqui ? (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Rastreio da loja</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Rastreio
+                    solicitacaoId={solicitacao.id}
+                    status={solicitacao.status}
+                    rastreio={solicitacao.rastreio}
+                    transportadora={solicitacao.transportadora}
+                    entregaDireta
+                  />
+                </CardContent>
+              </Card>
+            ) : null}
             {carta !== 'sem carta' ? (
               <Card>
                 <CardHeader className="pb-3">

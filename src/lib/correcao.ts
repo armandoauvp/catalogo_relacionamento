@@ -28,6 +28,7 @@ export type ItemComparavel = {
   nome: string
   produtoId: string | null
   urlExterna: string | null
+  comoComprar: string | null
   valorUnitario: string
   quantidade: number
   doEstoque: boolean
@@ -49,6 +50,8 @@ export type DadosDaCorrecao = {
   saudacaoCarta: string
   mensagemCarta: string
   observacoes: string | null
+  /** "Sim" ou "Não": a linha do tempo mostra o texto. */
+  entregaDireta: string
   itens: ItemComparavel[]
 }
 
@@ -68,6 +71,7 @@ const ROTULO_DO_CAMPO: Record<Exclude<keyof DadosDaCorrecao, 'itens'>, string> =
   saudacaoCarta: 'Saudação da carta',
   mensagemCarta: 'Carta',
   observacoes: 'Observações',
+  entregaDireta: 'Entrega direta ao cliente',
 }
 
 /** O item numa linha, do jeito que a linha do tempo mostra. */
@@ -77,6 +81,7 @@ export function rotuloDoItem(item: ItemComparavel): string {
     formatarBRL(item.valorUnitario),
     item.doEstoque ? 'do estoque' : null,
     item.urlExterna,
+    item.comoComprar ? `como comprar: ${item.comoComprar}` : null,
   ]
   return partes.filter(Boolean).join(' · ')
 }

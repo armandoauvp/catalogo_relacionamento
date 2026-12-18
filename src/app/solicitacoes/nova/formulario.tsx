@@ -16,6 +16,7 @@ import { LinkDoProduto } from '@/components/link-do-produto'
 import { ProdutoImagem } from '@/components/produto-imagem'
 import { FolhaDaCarta } from '@/components/folha-da-carta'
 import { StatusBadge } from '@/components/status-badge'
+import { SeloEntregaDireta } from '@/components/selo-entrega-direta'
 import { cpfValido, formatarCpf, formatarTelefone, mascaraDeCpf } from '@/lib/cpf'
 import { cepValido, formatarCep, mascaraDeCep } from '@/lib/cep'
 import { formatarData } from '@/lib/datas'
@@ -76,9 +77,19 @@ export type ProdutoDoCatalogo = {
   esgotadoNoFornecedor?: boolean
 }
 
+const ESPECIFICO_VAZIO = { descricao: '', url: '', comoComprar: '', valor: '', quantidade: 1 }
+
 type ItemEscolhido =
   | { tipo: 'catalogo'; produto: ProdutoDoCatalogo; quantidade: number }
-  | { tipo: 'especifico'; descricao: string; url: string; valor: string; quantidade: number }
+  | {
+      tipo: 'especifico'
+      descricao: string
+      url: string
+      /** Sem link: como o Financeiro compra. */
+      comoComprar: string
+      valor: string
+      quantidade: number
+    }
 
 type Endereco = {
   cep: string
@@ -221,7 +232,8 @@ export function FormularioDeSolicitacao({
   )
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
-  const [especifico, setEspecifico] = useState({ descricao: '', url: '', valor: '', quantidade: 1 })
+  const [especifico, setEspecifico] = useState(ESPECIFICO_VAZIO)
+  const [entregaDireta, setEntregaDireta] = useState(false)
   // Rótulo que o atalho do aviso está pedindo, como `vinho`. Nulo é a grade inteira.
   const [filtroAcompanhamento, setFiltroAcompanhamento] = useState<string | null>(null)
 
@@ -476,7 +488,9 @@ export function FormularioDeSolicitacao({
   function adicionarEspecifico() {
     setErro(null)
     if (!especifico.descricao.trim()) return setErro('Descreva o presente específico.')
-    if (!especifico.url.trim()) return setErro('Informe o link onde comprar.')
+    if (!especifico.url.trim() && !especifico.comoComprar.trim()) {
+      return setErro('Informe o link onde comprar ou, sem link, como o Financeiro compra.')
+    }
     if (!especifico.valor.trim()) return setErro('Informe o valor do presente específico.')
 
     setItens((a) => [
@@ -485,11 +499,12 @@ export function FormularioDeSolicitacao({
         tipo: 'especifico',
         descricao: especifico.descricao,
         url: especifico.url,
+        comoComprar: especifico.comoComprar,
         valor: especifico.valor,
         quantidade: especifico.quantidade,
       },
     ])
-    setEspecifico({ descricao: '', url: '', valor: '', quantidade: 1 })
+    setEspecifico(ESPECIFICO_VAZIO)
   }
 
   function enviar() {
@@ -502,6 +517,7 @@ export function FormularioDeSolicitacao({
         mensagemCarta: carta.mensagem,
         saudacaoCarta: carta.saudacao ?? saudacaoSugerida(entrega.destinatario, carta.mensagem),
         observacoes: carta.observacoes,
+        entregaDireta,
         entregaCep: entrega.cep,
         entregaLogradouro: entrega.logradouro,
         entregaNumero: entrega.numero,
@@ -522,6 +538,7 @@ export function FormularioDeSolicitacao({
             : {
                 descricaoLivre: i.descricao,
                 urlExterna: i.url,
+                comoComprar: i.comoComprar,
                 valorUnitario: i.valor,
                 quantidade: i.quantidade,
               },
@@ -782,6 +799,8 @@ export function FormularioDeSolicitacao({
                 procurar={procurarCep}
                 erros={erros}
                 sugestao={cliente?.nome ?? ''}
+                entregaDireta={entregaDireta}
+                setEntregaDireta={setEntregaDireta}
               />
             ) : null}
 
@@ -807,6 +826,7 @@ export function FormularioDeSolicitacao({
                 consultor={consultor}
                 passaPeloFinanceiro={passaPeloFinanceiro}
                 saldo={saldo}
+                entregaDireta={entregaDireta}
                 aoEditar={irPara}
               />
             ) : null}
@@ -1190,8 +1210,8 @@ function EtapaItens({
   /** Rótulo pedido pelo aviso, quando a grade está recortada nele. */
   filtroAcompanhamento: string | null
   limparAcompanhamento: () => void
-  especifico: { descricao: string; url: string; valor: string; quantidade: number }
-  setEspecifico: (v: { descricao: string; url: string; valor: string; quantidade: number }) => void
+  especifico: typeof ESPECIFICO_VAZIO
+  setEspecifico: (v: typeof ESPECIFICO_VAZIO) => void
   adicionarEspecifico: () => void
   itensEscolhidos: number
   total: number
@@ -1313,7 +1333,7 @@ function EtapaItens({
       <div className="space-y-4 rounded-lg border border-dashed p-4">
         <p className="font-display font-semibold">Presente específico</p>
         <p className="text-muted-foreground -mt-3 text-sm">
-          Fora do catálogo. O link é obrigatório: é por ele que o Financeiro compra.
+          Fora do catálogo. Informe o link onde o Financeiro compra; sem link, diga como ele compra.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
@@ -1333,6 +1353,16 @@ function EtapaItens({
               value={especifico.url}
               onChange={(e) => setEspecifico({ ...especifico, url: e.target.value })}
               placeholder="https://"
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="como-comprar">Sem link? Como comprar</Label>
+            <Textarea
+              id="como-comprar"
+              rows={2}
+              value={especifico.comoComprar}
+              onChange={(e) => setEspecifico({ ...especifico, comoComprar: e.target.value })}
+              placeholder="Ex.: fornecedor do Kit Private, pedir pela Lilian"
             />
           </div>
           <div className="space-y-1.5">
@@ -1374,6 +1404,8 @@ function EtapaEntrega({
   procurar,
   erros,
   sugestao,
+  entregaDireta,
+  setEntregaDireta,
 }: {
   entrega: Endereco
   setEntrega: React.Dispatch<React.SetStateAction<Endereco>>
@@ -1381,6 +1413,8 @@ function EtapaEntrega({
   procurar: () => void
   erros: Record<string, string>
   sugestao: string
+  entregaDireta: boolean
+  setEntregaDireta: (v: boolean) => void
 }) {
   const campo = (k: keyof Endereco) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setEntrega((atual) => ({ ...atual, [k]: e.target.value }))
@@ -1527,6 +1561,23 @@ function EtapaEntrega({
           )}
         </div>
       </div>
+
+      <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+        <input
+          type="checkbox"
+          className="accent-primary mt-0.5 size-4"
+          checked={entregaDireta}
+          onChange={(e) => setEntregaDireta(e.target.checked)}
+        />
+        <span>
+          <span className="font-medium">O fornecedor entrega direto ao cliente</span>
+          <span className="text-muted-foreground block">
+            Raro: a loja manda para este endereço, sem passar pelo estoque. Vale só quando todos os
+            itens são comprados.
+          </span>
+        </span>
+      </label>
+      {entregaDireta ? <SeloEntregaDireta /> : null}
     </div>
   )
 }
@@ -1757,6 +1808,7 @@ function EtapaRevisao({
   consultor,
   passaPeloFinanceiro,
   saldo,
+  entregaDireta,
   aoEditar,
 }: {
   cliente: ClienteEncontrado | null
@@ -1767,6 +1819,7 @@ function EtapaRevisao({
   consultor: string
   passaPeloFinanceiro: boolean
   saldo: Saldo | null
+  entregaDireta: boolean
   aoEditar: (etapa: Etapa) => void
 }) {
   const previa = previaDaCarta({
@@ -1807,6 +1860,8 @@ function EtapaRevisao({
           </p>
         </Bloco>
       </dl>
+
+      {entregaDireta ? <SeloEntregaDireta /> : null}
 
       {/* A lista inteira, e não só a contagem: é a última chance de ver que
           foram dois vinhos em vez de um. */}

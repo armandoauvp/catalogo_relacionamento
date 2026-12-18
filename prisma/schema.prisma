@@ -343,6 +343,12 @@ model Solicitacao {
   /// saldo do mês e da trilha da Logística, e vai ao Tiny marcada como teste.
   teste Boolean @default(false)
 
+  /// O fornecedor entrega direto no endereço do cliente, sem passar pelo
+  /// estoque (Daniela, 18/12/2026). Comprado, o pedido não entra no
+  /// Recebimento, no Tiny nem na trilha da Logística: quem acompanha registra
+  /// o rastreio da loja e marca a entrega. Ver `src/lib/status.ts`.
+  entregaDireta Boolean @default(false) @map("entrega_direta")
+
   /// A carta foi feita (impressa ou escrita) por quem cuida delas: o controle
   /// que a planilha da área tinha numa coluna. Nulo é pendente. CHECK com o autor.
   cartaFeitaEm    DateTime? @map("carta_feita_em")
@@ -385,6 +391,9 @@ model SolicitacaoItem {
   produtoId      String?   @map("produto_id")
   descricaoLivre String?   @map("descricao_livre")
   urlExterna     String?   @map("url_externa")
+  /// Como o Financeiro compra o item específico que não tem link (fornecedor,
+  /// contato). O específico tem link, isto ou os dois: uma CHECK garante.
+  comoComprar    String?   @map("como_comprar")
   /// Link trocado por quem aprova, quando o do pedido esgotou ou não serve. Vale
   /// por cima do `urlExterna` e do link do produto; nulo volta ao original.
   linkDeCompra   String?   @map("link_de_compra")

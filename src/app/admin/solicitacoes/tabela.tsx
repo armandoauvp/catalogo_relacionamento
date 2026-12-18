@@ -1,5 +1,6 @@
 'use client'
 
+import { SeloEntregaDireta } from '@/components/selo-entrega-direta'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -43,6 +44,7 @@ export type LinhaDaGestao = {
   id: string
   codigo: string
   teste: boolean
+  entregaDireta: boolean
   data: string
   consultor: string
   consultorId: string
@@ -210,6 +212,7 @@ export function TabelaDaGestao({
                         teste
                       </Badge>
                     ) : null}
+                    {l.entregaDireta ? <SeloEntregaDireta compacto className="ml-2" /> : null}
                   </TableCell>
                   <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
                     {l.data}

@@ -19,6 +19,8 @@ export type MudancaParaAvisar = {
   statusAnterior: StatusSolicitacao | null
   statusNovo: StatusSolicitacao
   motivo?: string | null
+  /** A loja entrega direto: o "o que acontece agora" do comprado muda. */
+  entregaDireta?: boolean
 }
 
 export function avisoDeStatus(m: MudancaParaAvisar): {
@@ -35,7 +37,7 @@ export function avisoDeStatus(m: MudancaParaAvisar): {
   const rotulo = ROTULO_STATUS[m.statusNovo]
   const titulo = volta ? `${m.codigo} voltou para "${rotulo}"` : `${m.codigo}: ${rotulo}`
   const motivo = m.motivo?.trim() ? `Motivo: ${m.motivo.trim()}` : null
-  const texto = [`Presente para ${m.destinatario}.`, oQueAconteceAgora(m.statusNovo), motivo]
+  const texto = [`Presente para ${m.destinatario}.`, oQueAconteceAgora(m.statusNovo, m), motivo]
     .filter(Boolean)
     .join(' ')
   return { tom, titulo, texto }
@@ -60,7 +62,7 @@ export async function avisarMudancaDeStatus(
 ) {
   const s = await tx.solicitacao.findUnique({
     where: { id: m.solicitacaoId },
-    select: { codigo: true, consultorId: true, entregaDestinatario: true },
+    select: { codigo: true, consultorId: true, entregaDestinatario: true, entregaDireta: true },
   })
   if (!s || !avisaOConsultor(s.consultorId, m.autorId)) return
   await tx.notificacao.createMany({
@@ -69,7 +71,12 @@ export async function avisarMudancaDeStatus(
         usuarioId: s.consultorId,
         solicitacaoId: m.solicitacaoId,
         chave: `status:${historicoId}`,
-        ...avisoDeStatus({ ...m, codigo: s.codigo, destinatario: s.entregaDestinatario }),
+        ...avisoDeStatus({
+          ...m,
+          codigo: s.codigo,
+          destinatario: s.entregaDestinatario,
+          entregaDireta: s.entregaDireta,
+        }),
       },
     ],
     skipDuplicates: true,

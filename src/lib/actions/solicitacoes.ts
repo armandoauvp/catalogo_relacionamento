@@ -26,6 +26,7 @@ import {
   podeMarcarDevolvido,
   podeMarcarEntregue,
   precisaDeCompra,
+  problemaDaEntregaDireta,
   validarMudancaDeStatus,
   type Encaminhamento,
 } from '@/lib/status'
@@ -229,6 +230,9 @@ export async function criarSolicitacao(
             valor: true,
             exigeAcompanhamento: true,
             serveComoAcompanhamento: true,
+            origem: true,
+            controlaEstoque: true,
+            estoque: true,
           },
         })
       : []
@@ -251,6 +255,21 @@ export async function criarSolicitacao(
     )
     if (pendencias) return { ok: false, erro: pendencias, campo: 'itens' }
 
+    if (dados.entregaDireta) {
+      const problema = problemaDaEntregaDireta(
+        dados.itens.map((item) => {
+          const produto = item.produtoId ? porId.get(item.produtoId) : undefined
+          return {
+            produtoId: item.produtoId,
+            quantidade: item.quantidade,
+            produto,
+            nome: produto?.nome ?? item.descricaoLivre ?? undefined,
+          }
+        }),
+      )
+      if (problema) return { ok: false, erro: problema, campo: 'entregaDireta' }
+    }
+
     const itens = dados.itens.map((item) => {
       if (item.produtoId) {
         return {
@@ -268,6 +287,7 @@ export async function criarSolicitacao(
         produtoId: null,
         descricaoLivre: item.descricaoLivre,
         urlExterna: item.urlExterna,
+        comoComprar: item.comoComprar,
         valorUnitario: new Prisma.Decimal(item.valorUnitario),
         quantidade: item.quantidade,
       }
@@ -286,6 +306,7 @@ export async function criarSolicitacao(
           mensagemCarta: dados.mensagemCarta,
           saudacaoCarta: dados.saudacaoCarta,
           observacoes: dados.observacoes,
+          entregaDireta: dados.entregaDireta,
           status: StatusSolicitacao.pendente,
           valorTotal: totalDosItens(itens),
           entregaCep: dados.entregaCep,
@@ -338,11 +359,13 @@ export async function alterarStatus(entrada: unknown): Promise<ResultadoDaAction
 
     const solicitacao = await db.solicitacao.findUnique({
       where: { id: solicitacaoId },
-      select: { id: true, status: true, itens: ITENS_DA_CHEGADA },
+      select: { id: true, status: true, entregaDireta: true, itens: ITENS_DA_CHEGADA },
     })
     if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
 
-    const checagem = validarMudancaDeStatus(solicitacao.status, statusNovo, motivo)
+    const checagem = validarMudancaDeStatus(solicitacao.status, statusNovo, motivo, {
+      entregaDireta: solicitacao.entregaDireta,
+    })
     if (!checagem.ok) return { ok: false, erro: checagem.erro }
 
     if (ehPassoDeCompra(solicitacao.status, statusNovo)) await autorizarAction('compras.operar')
@@ -371,14 +394,14 @@ export async function marcarEntregue(solicitacaoId: string): Promise<ResultadoDa
 
     const solicitacao = await db.solicitacao.findUnique({
       where: { id: solicitacaoId },
-      select: { id: true, status: true, rastreio: true },
+      select: { id: true, status: true, rastreio: true, entregaDireta: true },
     })
     if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
 
-    if (!podeMarcarEntregue(solicitacao.status, solicitacao.rastreio)) {
+    if (!podeMarcarEntregue(solicitacao.status, solicitacao.rastreio, solicitacao)) {
       return {
         ok: false,
-        erro: 'Só dá para marcar como entregue o pedido em organizando envio e com rastreio.',
+        erro: 'Só dá para marcar como entregue o pedido em organizando envio (ou comprado, na entrega direta) e com rastreio.',
       }
     }
 
@@ -400,11 +423,11 @@ export async function marcarDevolvido(solicitacaoId: string): Promise<ResultadoD
 
     const solicitacao = await db.solicitacao.findUnique({
       where: { id: solicitacaoId },
-      select: { id: true, status: true, rastreio: true },
+      select: { id: true, status: true, rastreio: true, entregaDireta: true },
     })
     if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
 
-    if (!podeMarcarDevolvido(solicitacao.status, solicitacao.rastreio)) {
+    if (!podeMarcarDevolvido(solicitacao.status, solicitacao.rastreio, solicitacao)) {
       return {
         ok: false,
         erro: 'Só dá para marcar como devolvido o pedido que já saiu, com rastreio.',
@@ -524,6 +547,9 @@ async function registrarChegadaDosItens(
   })
 }
 
+const ERRO_DA_ENTREGA_DIRETA =
+  'Este pedido é de entrega direta: a loja leva ao cliente, e ele não chega à Logística.'
+
 /**
  * Um item comprado chegou à Logística. Quando é o último que faltava, o pedido
  * vai para a expedição e vira pedido no Tiny; antes disso, só o item entra no
@@ -548,11 +574,16 @@ export async function receberItem(
 
     const registro = await db.solicitacaoItem.findUnique({
       where: { id: itemId },
-      select: { solicitacao: { select: { id: true, status: true, itens: ITENS_DA_CHEGADA } } },
+      select: {
+        solicitacao: {
+          select: { id: true, status: true, entregaDireta: true, itens: ITENS_DA_CHEGADA },
+        },
+      },
     })
     if (!registro) return { ok: false, erro: 'Item não encontrado.' }
     const { solicitacao } = registro
     const item = solicitacao.itens.find((i) => i.id === itemId)!
+    if (solicitacao.entregaDireta) return { ok: false, erro: ERRO_DA_ENTREGA_DIRETA }
 
     if (!ehChegadaDoItem(solicitacao.status, StatusSolicitacao.organizando_envio)) {
       return { ok: false, erro: 'Só dá para confirmar a chegada de um pedido em "Comprado".' }
@@ -660,9 +691,10 @@ export async function receberPedido(
 
     const solicitacao = await db.solicitacao.findUnique({
       where: { id: solicitacaoId },
-      select: { id: true, status: true, itens: ITENS_DA_CHEGADA },
+      select: { id: true, status: true, entregaDireta: true, itens: ITENS_DA_CHEGADA },
     })
     if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
+    if (solicitacao.entregaDireta) return { ok: false, erro: ERRO_DA_ENTREGA_DIRETA }
     if (!ehChegadaDoItem(solicitacao.status, StatusSolicitacao.organizando_envio)) {
       return { ok: false, erro: 'Só dá para confirmar a chegada de um pedido em "Comprado".' }
     }
@@ -1068,6 +1100,7 @@ export async function encaminharEmLote(
         id: true,
         codigo: true,
         status: true,
+        entregaDireta: true,
         itens: {
           select: {
             ...ITENS_DA_CHEGADA.select,
@@ -1092,7 +1125,12 @@ export async function encaminharEmLote(
     let algumParaOTiny = false
 
     for (const solicitacao of solicitacoes) {
-      const caminho = caminhoDeEncaminhamento(solicitacao.status, destino, solicitacao.itens)
+      const caminho = caminhoDeEncaminhamento(
+        solicitacao.status,
+        destino,
+        solicitacao.itens,
+        solicitacao,
+      )
 
       if (!caminho.ok) {
         resumo.ignoradas.push({ codigo: solicitacao.codigo, motivo: caminho.erro })
@@ -1305,6 +1343,9 @@ export async function corrigirSolicitacao(
         ativo: true,
         exigeAcompanhamento: true,
         serveComoAcompanhamento: true,
+        origem: true,
+        controlaEstoque: true,
+        estoque: true,
       },
     })
     const porId = new Map(produtos.map((p) => [p.id, p]))
@@ -1332,6 +1373,7 @@ export async function corrigirSolicitacao(
           produto,
           descricaoLivre: null,
           urlExterna: null,
+          comoComprar: null,
           doEstoque: false,
           valorUnitario: valor,
         })
@@ -1349,11 +1391,25 @@ export async function corrigirSolicitacao(
     )
     if (pendencias) return { ok: false, erro: pendencias, campo: 'itens' }
 
+    if (dados.entregaDireta) {
+      const problema = problemaDaEntregaDireta(
+        itens.map((i) => ({
+          produtoId: i.produtoId,
+          quantidade: i.quantidade,
+          doEstoque: i.doEstoque,
+          produto: i.produto ?? undefined,
+          nome: i.produto?.nome ?? i.descricaoLivre ?? undefined,
+        })),
+      )
+      if (problema) return { ok: false, erro: problema, campo: 'entregaDireta' }
+    }
+
     const comparavel = (i: {
       id: string | null
       produtoId: string | null
       descricaoLivre: string | null
       urlExterna: string | null
+      comoComprar: string | null
       valorUnitario: Prisma.Decimal.Value
       quantidade: number
       doEstoque: boolean
@@ -1363,6 +1419,7 @@ export async function corrigirSolicitacao(
       nome: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
       produtoId: i.produtoId,
       urlExterna: i.urlExterna,
+      comoComprar: i.comoComprar,
       valorUnitario: new Prisma.Decimal(i.valorUnitario).toFixed(2),
       quantidade: i.quantidade,
       doEstoque: i.doEstoque,
@@ -1395,6 +1452,7 @@ export async function corrigirSolicitacao(
         saudacaoCarta: atual.saudacaoCarta ?? '',
         mensagemCarta: atual.mensagemCarta,
         observacoes: atual.observacoes,
+        entregaDireta: atual.entregaDireta ? 'Sim' : 'Não',
         itens: antesDosItens,
       },
       {
@@ -1411,6 +1469,7 @@ export async function corrigirSolicitacao(
         saudacaoCarta: dados.saudacaoCarta,
         mensagemCarta: dados.mensagemCarta,
         observacoes: dados.observacoes,
+        entregaDireta: dados.entregaDireta ? 'Sim' : 'Não',
         itens: depoisDosItens,
       },
     )
@@ -1427,6 +1486,7 @@ export async function corrigirSolicitacao(
           produtoId: item.produtoId,
           descricaoLivre: item.produtoId ? null : item.descricaoLivre,
           urlExterna: item.produtoId ? null : item.urlExterna,
+          comoComprar: item.produtoId ? null : item.comoComprar,
           valorUnitario: item.valorUnitario,
           quantidade: item.quantidade,
           doEstoque: item.produtoId ? false : item.doEstoque,
@@ -1457,9 +1517,16 @@ export async function corrigirSolicitacao(
           saudacaoCarta: dados.saudacaoCarta,
           mensagemCarta: dados.mensagemCarta,
           observacoes: dados.observacoes,
+          entregaDireta: dados.entregaDireta,
           valorTotal: totalDosItens(itens),
         },
       })
+      // Ligar ou desligar a entrega direta tira o presente da trilha ou o traz.
+      if (dados.entregaDireta !== atual.entregaDireta) {
+        await sincronizarDemandaDoPresente(tx, atual.id, atual.status, {
+          registradoPor: usuario.id,
+        })
+      }
       await tx.solicitacaoAlteracao.createMany({
         data: alteracoes.map((a) => ({ ...a, solicitacaoId: atual.id, usuarioId: usuario.id })),
       })
