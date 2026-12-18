@@ -323,10 +323,11 @@ const MATRIZ: Record<Perfil, Record<Acao, boolean>> = {
     'livro.registrarDoacao': false,
     'livro.gerenciar': false,
   },
-  // Pede trabalho à Logística e acompanha o painel, e nada além disso. É o
-  // perfil de quem entra pela primeira vez: o mínimo, até alguém promover.
+  // Pede trabalho à Logística, acompanha o painel e consulta o catálogo, que é
+  // a primeira tela dele (Armando, 18/12/2026). É o perfil de quem entra pela
+  // primeira vez: o mínimo, até alguém promover. Consulta, sem pedir presente.
   [Perfil.colaborador]: {
-    'catalogo.ver': false,
+    'catalogo.ver': true,
     'catalogo.gerenciar': false,
     'carta.gerenciarModelos': false,
     'carta.marcarFeita': false,
@@ -442,6 +443,19 @@ export function filtroDeSolicitacoes(
  */
 export function comecaNaLogistica(perfil: Perfil): boolean {
   return pode(perfil, 'logistica.gerenciar') && !pode(perfil, 'solicitacao.criar')
+}
+
+/**
+ * A primeira tela de quem não tem solicitações para acompanhar: o Livro para
+ * o Produto, o painel para quem opera a Logística e o catálogo para os demais,
+ * como o Colaborador (Armando, 18/12/2026). Null é o resumo de solicitações.
+ */
+export function telaInicial(perfil: Perfil): '/livro' | '/logistica' | '/catalogo' | null {
+  // O Admin geral também cuida do Livro, mas começa pelas solicitações.
+  if (escopoDeSolicitacoes(perfil) !== 'nenhum' && !comecaNaLogistica(perfil)) return null
+  if (pode(perfil, 'livro.gerenciar')) return '/livro'
+  if (comecaNaLogistica(perfil)) return '/logistica'
+  return pode(perfil, 'catalogo.ver') ? '/catalogo' : '/logistica'
 }
 
 /**

@@ -26,7 +26,7 @@ describe('tour guiado', () => {
       consultor: 7,
       financeiro: 6,
       logistica: 7,
-      colaborador: 5,
+      colaborador: 6,
       produto: 6,
     })
     for (const perfil of PERFIS) {

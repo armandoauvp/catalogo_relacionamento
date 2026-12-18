@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { OrigemProduto, StatusSolicitacao } from '@prisma/client'
 import {
+  jaFoiEntregue,
   FLUXO_LINEAR,
   STATUS_PARA_APROVAR,
   caminhoDeEncaminhamento,
@@ -612,5 +613,28 @@ describe('chegada por item', () => {
     const bone = { ...daPrateleira, compradoEm: null, chegouEm: null }
     expect(chegadaCompleta([vinho, bone])).toBe(false)
     expect(chegadaCompleta([{ ...vinho, chegouEm: new Date() }, bone])).toBe(true)
+  })
+})
+
+describe('presente já entregue não volta ao Tiny', () => {
+  it('entregue, confirmado e devolvido contam como entregues', () => {
+    for (const s of [
+      StatusSolicitacao.entregue,
+      StatusSolicitacao.cliente_confirmou,
+      StatusSolicitacao.devolvido,
+    ]) {
+      expect(jaFoiEntregue(s), s).toBe(true)
+    }
+  })
+
+  it('quem ainda está a caminho do cliente pode ir ao Tiny', () => {
+    for (const s of [
+      StatusSolicitacao.organizando_envio,
+      StatusSolicitacao.comprado,
+      StatusSolicitacao.deu_problema,
+      StatusSolicitacao.cancelado,
+    ]) {
+      expect(jaFoiEntregue(s), s).toBe(false)
+    }
   })
 })

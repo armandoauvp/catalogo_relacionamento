@@ -264,6 +264,14 @@ const TOURS: Record<Perfil, readonly PassoDoTour[]> = {
   logistica: [...OPERACAO_DA_LOGISTICA, AVISOS, CONTA],
   colaborador: [
     {
+      rota: '/catalogo',
+      alvo: 'grade-catalogo',
+      titulo: 'O catálogo de presentes',
+      texto:
+        'Os presentes que a área envia a clientes, com foto e valor. Aqui você consulta; quem pede presente para cliente é o Consultor.',
+      acao: 'catalogo.ver',
+    },
+    {
       rota: '/logistica',
       alvo: 'nav-pedidos',
       titulo: 'Pedir à Logística',

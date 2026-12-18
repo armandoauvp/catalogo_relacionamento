@@ -3,6 +3,7 @@ import { Perfil } from '@prisma/client'
 import {
   ACOES,
   comecaNaLogistica,
+  telaInicial,
   escopoDeDadosSensiveis,
   escopoDeSolicitacoes,
   filtroDeSolicitacoes,
@@ -270,6 +271,25 @@ describe('tela inicial', () => {
       expect(comecaNaLogistica(perfil), perfil).toBe(false)
     }
   })
+  it('o Colaborador começa pelo catálogo, que ele só consulta', () => {
+    expect(telaInicial(Perfil.colaborador)).toBe('/catalogo')
+    expect(pode(Perfil.colaborador, 'catalogo.ver')).toBe(true)
+    expect(pode(Perfil.colaborador, 'solicitacao.criar')).toBe(false)
+  })
+
+  it('o Produto começa pelo Livro, a Logística pelo painel, e quem acompanha solicitações pelo resumo', () => {
+    expect(telaInicial(Perfil.produto)).toBe('/livro')
+    expect(telaInicial(Perfil.logistica)).toBe('/logistica')
+    expect(telaInicial(Perfil.admin_logistica)).toBe('/logistica')
+    for (const perfil of [
+      Perfil.admin,
+      Perfil.admin_relacionamento,
+      Perfil.consultor,
+      Perfil.financeiro,
+    ]) {
+      expect(telaInicial(perfil), perfil).toBeNull()
+    }
+  })
 })
 
 describe('quem cada admin alcança em Usuários', () => {
@@ -413,16 +433,17 @@ describe('confirmar o recebimento', () => {
 })
 
 describe('Colaborador AUVP', () => {
-  it('só pede à Logística e lê os painéis', () => {
+  it('só pede à Logística, lê os painéis e consulta o catálogo', () => {
     const permitidas = ACOES.filter((acao) => pode(Perfil.colaborador, acao))
     // As observações seguem a decisão pendente que vale para todos os leitores.
     expect(permitidas.filter((a) => a !== 'logistica.verObservacoes')).toEqual([
+      'catalogo.ver',
       'logistica.ver',
       'logistica.pedir',
     ])
   })
 
-  it('não enxerga solicitação de presente nenhuma, e começa pelo painel', () => {
+  it('não enxerga solicitação de presente nenhuma', () => {
     expect(filtroDeSolicitacoes(Perfil.colaborador, 'u1')).toBeNull()
     expect(escopoDeDadosSensiveis(Perfil.colaborador)).toBe('nenhum')
   })

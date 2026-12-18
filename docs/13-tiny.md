@@ -128,6 +128,12 @@ Regras, todas em `src/lib/tiny/`:
   **Corrigir SKU** mostra o SKU de cada item, confere o digitado no Tiny,
   grava no item (e no presente do catálogo, se o dele não existe lá) e reenvia
   (`corrigirSkuEReenviar`, `src/lib/tiny/sku-do-item.ts`; João, 09/12/2026).
+- **Presente entregue não volta ao Tiny** (`jaFoiEntregue`, em
+  `src/lib/status.ts`). Marcado entregue, confirmado ou devolvido sem o
+  pedido ter ido, o pedido que falhou sai de Falhou e não vai mais
+  (`dispensarPresenteEntregue`), e o Reenviar é recusado. Sem isso, os Kits
+  Mochila SOL-0058 a 0062, entregues por fora em 30/11, viraram pedidos no
+  Tiny ao serem reenviados em 10/12/2026.
 - **Token inválido ou conta bloqueada** param a rodada inteira, para não gastar
   as tentativas dos outros pedidos.
 - **Duplicidade** acusada pelo Tiny é tratada como enviado, com aviso: quase
@@ -189,7 +195,10 @@ Definido na pauta de 22/10/2026 (regra em `src/lib/tiny/ciclo.ts`):
 
 `sincronizarPedidos` consulta `pedido.obter.php` dos pedidos que ainda andam,
 no máximo a cada 30 minutos cada um e por até 90 dias, e grava situação,
-rastreio e nota. No presente, o rastreio vai para a solicitação, onde o
+rastreio e nota. Os presentes vêm primeiro em cada rodada, e o pedido que já
+tem rastreio é lido uma vez por dia: os do lote passavam de cem e tomavam a
+vez, e o SOL-0028 ficou sem leitura de 08/12 a 18/12/2026. O agendador do
+GitHub, marcado para cada 10 minutos, roda na prática a cada poucas horas. No presente, o rastreio vai para a solicitação, onde o
 consultor lê; o rastreio digitado à mão só é substituído se o Tiny trouxer
 outro. O rastreio que veio do Tiny fica travado na Expedição e só se corrige
 lá (`rastreioVeioDoTiny`). **Rastreio não muda status**: "Entregue" continua

@@ -176,8 +176,9 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   `perfil`, para que apagar a variável devolva a delimitação sem migrar nada.
   O domínio continua conferido.
 - **Quem entra pela primeira vez é Colaborador AUVP** (`PERFIL_DE_ENTRADA`, em
-  `auth.ts`): o perfil de menos acesso, que só pede trabalho à Logística e lê o
-  painel. Na falta de perfil no token, vale ele também, nunca um com mais. A
+  `auth.ts`): o perfil de menos acesso, que pede trabalho à Logística, lê o
+  painel e consulta o catálogo, a primeira tela dele (`telaInicial`), sem
+  pedir presente. Na falta de perfil no token, vale ele também, nunca um com mais. A
   exceção é o domínio `auvpconsultoria.com.br`, que entra como Consultor
   (`perfilDeEntrada`, em `acesso-sso.ts`); quem dele ainda estava como
   Colaborador sobe no login seguinte, e nenhum outro perfil é trocado.
@@ -371,6 +372,9 @@ o Dashboard Logístico em `/logistica`, que todos os perfis leem, e o perfil
   está nela dá o "Chegou" sem conferir no Tiny, nada de SKU é gravado, e o
   pedido e a entrada ficam em Falhou até alguém acertar e reenviar (João,
   09/12/2026). O pacote anda; o Tiny espera.
+- **Presente entregue não volta ao Tiny.** Marcado entregue, confirmado ou
+  devolvido (`jaFoiEntregue`) sem ter ido, o pedido que falhou sai de Falhou
+  (`dispensarPresenteEntregue`) e o Reenviar é recusado.
 - **O pedido no Tiny só anda para a frente:** Em aberto → Preparando envio
   (fechar expedição) → Pronto para envio (concluir), por `passoPermitido`. A
   exceção é o cancelamento: solicitação cancelada aqui cancela o pedido lá

@@ -21,6 +21,7 @@ import {
   desfazAoChegar,
   ehChegadaDoItem,
   ehPassoDeCompra,
+  jaFoiEntregue,
   podeConfirmarRecebimento,
   podeMarcarDevolvido,
   podeMarcarEntregue,
@@ -50,6 +51,7 @@ import {
   cancelarPresenteNoTiny,
   configuracaoTiny,
   enfileirarEntradasDaChegada,
+  dispensarPresenteEntregue,
   enfileirarPresente,
   processarFila,
 } from '@/lib/tiny/fila'
@@ -883,6 +885,8 @@ async function desfazerAoChegar(
       data: { compradoEm: null, compradoPorId: null },
     })
   }
+  // Entregue sem ter ido ao Tiny: o pedido que falhou não vai mais.
+  if (jaFoiEntregue(statusNovo)) await dispensarPresenteEntregue(tx, solicitacaoId, usuarioId)
   return desfaz.tiny ? cancelarPresenteNoTiny(tx, solicitacaoId, usuarioId, 'volta') : false
 }
 

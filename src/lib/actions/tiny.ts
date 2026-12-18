@@ -38,6 +38,7 @@ import {
 } from '@/lib/validators/tiny'
 import { gravarReposicao, reabrirEntrada } from '@/lib/tiny/estoque'
 import { CONTA_PADRAO } from '@/lib/tiny/contas'
+import { jaFoiEntregue } from '@/lib/status'
 import { conferirSku, skusACorrigir } from '@/lib/tiny/skus'
 import { gravarSkuConferido } from '@/lib/tiny/sku-do-item'
 import { comoErro, primeiroErro, type ResultadoDaAction } from './comuns'
@@ -309,7 +310,8 @@ export async function reenviar(id: string): Promise<ResultadoDaAction> {
       where: { id },
       select: { loteId: true },
     })
-    await reenviarPedido(id, usuario.id)
+    const recusa = await reenviarPedido(id, usuario.id)
+    if (recusa) return { ok: false, erro: recusa }
     processarDepois()
     revalidarTiny(pedido.loteId ?? undefined)
     return { ok: true, dados: undefined }
@@ -339,6 +341,7 @@ export async function corrigirSkuEReenviar(
         loteId: true,
         solicitacao: {
           select: {
+            status: true,
             itens: {
               select: {
                 id: true,
@@ -357,6 +360,9 @@ export async function corrigirSkuEReenviar(
     }
     if (pedido.envio !== 'falhou' && pedido.envio !== 'pendente') {
       return { ok: false, erro: 'Este pedido não está esperando reenvio.' }
+    }
+    if (jaFoiEntregue(pedido.solicitacao.status)) {
+      return { ok: false, erro: 'O presente já foi entregue: não há o que reenviar ao Tiny.' }
     }
 
     const itens = pedido.solicitacao.itens

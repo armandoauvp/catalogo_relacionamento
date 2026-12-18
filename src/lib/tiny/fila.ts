@@ -23,6 +23,7 @@ import {
   type PassoDaExpedicao,
 } from './ciclo'
 import { rotuloDaSituacao } from './rotulos'
+import { jaFoiEntregue, ROTULO_STATUS } from '@/lib/status'
 import {
   classificarErro,
   ErroDoTiny,
@@ -67,6 +68,8 @@ const SITUACOES_FINAIS = ['entregue', 'cancelado']
 /** Sincronizar de novo o mesmo pedido só depois disto, e só até tantos dias. */
 const INTERVALO_DE_SINCRONIZACAO_MS = 30 * 60_000
 const DIAS_DE_ACOMPANHAMENTO = 90
+const INTERVALO_COM_RASTREIO_MS = 24 * 60 * 60_000
+const CANDIDATOS_POR_RODADA = 40
 
 const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms))
 
@@ -924,27 +927,45 @@ export async function sincronizarPedidos({
   const fim = Date.now() + prazoMs
   const limiteDeIdade = new Date(agora().getTime() - DIAS_DE_ACOMPANHAMENTO * 86_400_000)
 
-  const candidatos = await db.pedidoTiny.findMany({
-    where: {
-      conta: { in: contas },
-      envio: 'enviado',
-      tinyId: { not: null },
-      enviadoEm: { gte: limiteDeIdade },
-      OR: [{ situacao: null }, { situacao: { notIn: SITUACOES_FINAIS } }],
-      AND: [
-        {
-          OR: [
-            { sincronizadoEm: null },
-            {
-              sincronizadoEm: { lt: new Date(agora().getTime() - INTERVALO_DE_SINCRONIZACAO_MS) },
-            },
-          ],
-        },
-      ],
-    },
-    orderBy: [{ sincronizadoEm: { sort: 'asc', nulls: 'first' } }],
-    take: 40,
+  const agoraMs = agora().getTime()
+  const base = {
+    conta: { in: contas },
+    envio: 'enviado' as const,
+    tinyId: { not: null },
+    enviadoEm: { gte: limiteDeIdade },
+    OR: [{ situacao: null }, { situacao: { notIn: SITUACOES_FINAIS } }],
+    AND: [
+      {
+        OR: [
+          { sincronizadoEm: null },
+          // Já com rastreio, quem acompanha são os Correios: o Tiny só falta
+          // dizer "entregue", e uma leitura por dia basta.
+          {
+            rastreio: null,
+            sincronizadoEm: { lt: new Date(agoraMs - INTERVALO_DE_SINCRONIZACAO_MS) },
+          },
+          {
+            rastreio: { not: null },
+            sincronizadoEm: { lt: new Date(agoraMs - INTERVALO_COM_RASTREIO_MS) },
+          },
+        ],
+      },
+    ],
+  } satisfies Prisma.PedidoTinyWhereInput
+  const ordem = [{ sincronizadoEm: { sort: 'asc' as const, nulls: 'first' as const } }]
+  // Presente primeiro: é o que alguém espera ver mudar na tela. Os do lote
+  // eram mais de cem e tomavam a vez (SOL-0028, parado desde 08/12/2026).
+  const presentes = await db.pedidoTiny.findMany({
+    where: { ...base, solicitacaoId: { not: null } },
+    orderBy: ordem,
+    take: CANDIDATOS_POR_RODADA,
   })
+  const outros = await db.pedidoTiny.findMany({
+    where: { ...base, solicitacaoId: null },
+    orderBy: ordem,
+    take: CANDIDATOS_POR_RODADA - presentes.length,
+  })
+  const candidatos = [...presentes, ...outros]
 
   let atualizados = 0
   const lotesTocados = new Set<string>()
@@ -1045,11 +1066,21 @@ export async function reenviarPedido(
   id: string,
   usuarioId: string | null = null,
   agora = new Date(),
-) {
-  await db.$transaction(async (tx) => {
+): Promise<string | null> {
+  return db.$transaction(async (tx) => {
     const pedido = await tx.pedidoTiny.findUniqueOrThrow({ where: { id } })
     // Cancelado acompanha a solicitação: reenviar seria mandar um presente cancelado.
-    if (pedido.envio !== 'falhou' && pedido.envio !== 'pendente') return
+    if (pedido.envio !== 'falhou' && pedido.envio !== 'pendente') return null
+
+    if (pedido.solicitacaoId) {
+      const { status, codigo } = await tx.solicitacao.findUniqueOrThrow({
+        where: { id: pedido.solicitacaoId },
+        select: { status: true, codigo: true },
+      })
+      if (jaFoiEntregue(status)) {
+        return `${codigo} já está em "${ROTULO_STATUS[status]}": reenviar criaria no Tiny um pedido de presente já entregue.`
+      }
+    }
 
     const remontado = pedido.solicitacaoId ? await pedidoDoPresente(tx, pedido.solicitacaoId) : null
 
@@ -1064,7 +1095,7 @@ export async function reenviarPedido(
         },
       })
       await registrarEvento(tx, id, 'falhou', `${pedido.destinatario}: ${aviso}`, usuarioId)
-      return
+      return null
     }
 
     await tx.pedidoTiny.update({
@@ -1089,5 +1120,31 @@ export async function reenviarPedido(
       `${pedido.destinatario}: voltou para a fila.`,
       usuarioId,
     )
+    return null
   })
+}
+
+/**
+ * O presente foi marcado entregue (ou devolvido) sem o pedido ter chegado ao
+ * Tiny: saiu por fora. O pedido que falhou ou esperava na fila não vai mais, e
+ * sai de "Falhou", onde só servia para alguém reenviar por engano.
+ */
+export async function dispensarPresenteEntregue(
+  tx: Banco,
+  solicitacaoId: string,
+  usuarioId: string | null = null,
+): Promise<void> {
+  const pedido = await tx.pedidoTiny.findUnique({ where: { solicitacaoId } })
+  if (!pedido || (pedido.envio !== 'falhou' && pedido.envio !== 'pendente')) return
+  await tx.pedidoTiny.update({
+    where: { id: pedido.id },
+    data: { envio: 'cancelado', erro: null },
+  })
+  await registrarEvento(
+    tx,
+    pedido.id,
+    'dispensado',
+    `${pedido.destinatario}: o presente foi entregue sem passar pelo Tiny; o pedido não vai mais.`,
+    usuarioId,
+  )
 }

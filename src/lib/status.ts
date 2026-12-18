@@ -80,6 +80,22 @@ export const STATUS_FORA_DO_SALDO: readonly StatusSolicitacao[] = [
   StatusSolicitacao.cancelado,
 ] as const
 
+/**
+ * O presente já chegou ao cliente, ou voltou dele: não há mais o que mandar ao
+ * Tiny. Pedido dele que nunca foi para lá não vai mais, e o reenvio é recusado,
+ * senão o Tiny ganha um pedido de algo já entregue (Kits Mochila SOL-0058 a
+ * 0062, reenviados em 10/12/2026 depois de entregues por fora).
+ */
+export const STATUS_JA_ENTREGUE: readonly StatusSolicitacao[] = [
+  StatusSolicitacao.entregue,
+  StatusSolicitacao.cliente_confirmou,
+  StatusSolicitacao.devolvido,
+] as const
+
+export function jaFoiEntregue(status: StatusSolicitacao): boolean {
+  return STATUS_JA_ENTREGUE.includes(status)
+}
+
 /** Situações do pedido no Tiny que dizem que o pacote já saiu da AUVP. */
 const SITUACOES_QUE_SAIRAM = ['enviado', 'entregue'] as const
 

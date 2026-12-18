@@ -4,7 +4,7 @@ import type { Route } from 'next'
 import { redirect } from 'next/navigation'
 import { db } from '@/lib/db'
 import { exigirUsuario } from '@/lib/auth-guards'
-import { comecaNaLogistica, filtroDeSolicitacoes, pode, type Acao } from '@/lib/permissions'
+import { filtroDeSolicitacoes, pode, telaInicial, type Acao } from '@/lib/permissions'
 import { saldoDoMes, saldoDoMesDoTime } from '@/lib/saldo'
 import { formatarBRL } from '@/lib/money'
 import { formatarData, intervaloDoMes } from '@/lib/datas'
@@ -97,10 +97,10 @@ export default async function Home() {
   // Logística, começa pelo painel dele em vez de um resumo que não lhe cabe. O
   // Admin de Logística lê as solicitações, mas o dia dele também começa no painel.
   const escopo = filtroDeSolicitacoes(usuario.perfil, usuario.id)
-  // Quem não pede presente começa pela própria área: o Produto, pelo livro.
-  if (!escopo || comecaNaLogistica(usuario.perfil)) {
-    redirect(pode(usuario.perfil, 'livro.gerenciar') ? '/livro' : '/logistica')
-  }
+  // Quem não pede presente começa pela própria área: o Produto pelo livro, a
+  // Logística pelo painel e o Colaborador pelo catálogo.
+  const inicial = telaInicial(usuario.perfil)
+  if (!escopo || inicial) redirect(inicial ?? '/logistica')
 
   // Admin e Financeiro não criam solicitações, então o gasto pessoal deles
   // seria sempre zero. Para esses perfis o número que interessa é o do time.
