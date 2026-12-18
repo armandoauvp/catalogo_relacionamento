@@ -1011,9 +1011,10 @@ enum TomDaNotificacao {
   alerta
 }
 
-/// Um aviso no sininho de uma pessoa. Hoje nasce do rastreio dos Correios: cada
-/// evento novo avisa o consultor da solicitação, e os problemas avisam também
-/// o Admin de Relacionamento (src/lib/rastreio/avisos.ts).
+/// Um aviso no sininho de uma pessoa. Nasce do rastreio dos Correios (cada
+/// evento novo avisa o consultor, e os problemas também o Admin de
+/// Relacionamento, src/lib/rastreio/avisos.ts) e de cada mudança de status da
+/// solicitação (src/lib/avisos/status.ts).
 model Notificacao {
   id            String           @id @default(cuid())
   usuarioId     String           @map("usuario_id")

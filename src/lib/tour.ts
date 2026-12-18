@@ -36,9 +36,9 @@ const CONTA: PassoDoTour = {
 const AVISOS: PassoDoTour = {
   rota: '',
   alvo: 'avisos',
-  titulo: 'Avisos do rastreio',
+  titulo: 'Avisos do seu pedido',
   texto:
-    'Cada movimento dos presentes que você pediu chega aqui: postado, a caminho, entregue, aguardando retirada ou com problema. O número mostra quantos você ainda não viu.',
+    'Cada movimento dos presentes que você pediu chega aqui: aprovado, comprado, enviado, entregue e, nos Correios, a caminho, aguardando retirada ou com problema. O número mostra quantos você ainda não viu.',
   // Quem pede presente é quem recebe aviso do rastreio dele.
   acao: 'solicitacao.verProprias',
 }

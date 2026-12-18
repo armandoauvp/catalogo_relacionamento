@@ -258,7 +258,13 @@ function LinhaDoItem({
               autoComplete="off"
               className="h-9"
             />
-            {item.externo ? (
+            {item.skuRecusado ? (
+              <p className="text-destructive mt-1 text-xs" title={item.skuRecusado.erro}>
+                O do cadastro,{' '}
+                <span className="tabular-nums line-through">{item.skuRecusado.sku}</span>, não
+                existe no Tiny. Informe o certo: o presente passa a usar.
+              </p>
+            ) : item.externo ? (
               <p className="text-muted-foreground mt-1 text-xs">
                 Junta mais de um produto? Um SKU para cada, como 020-1, 033-3.
               </p>
@@ -269,7 +275,14 @@ function LinhaDoItem({
             <span className="tabular-nums">{atuais}</span>
             {aCaminho ? (
               <>
-                <Badge variant={item.origem === 'cadastro' ? 'info' : 'muted'}>
+                <Badge
+                  variant={item.origem === 'cadastro' ? 'info' : 'muted'}
+                  title={
+                    item.origem === 'cadastro'
+                      ? 'Veio do cadastro do presente e existe no Tiny'
+                      : 'Informado num "Chegou" ou aqui, e conferido no Tiny'
+                  }
+                >
                   {item.origem === 'cadastro' ? 'automático' : 'informado'}
                 </Badge>
                 <button

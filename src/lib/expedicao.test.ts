@@ -3,6 +3,11 @@ import { StatusSolicitacao } from '@prisma/client'
 import { Prisma } from '@prisma/client'
 import {
   rastreioVeioDoTiny,
+  aplicarConferenciaDoTiny,
+  entraNaAba,
+  skusParaConferir,
+  type ItemDoRecebimento,
+  type PedidoACaminho,
   skusDaChegada,
   chegouAgora,
   diasDesde,
@@ -270,5 +275,59 @@ describe('rastreio que veio do Tiny', () => {
     expect(rastreioVeioDoTiny('AA123456789BR', null)).toBe(false)
     expect(rastreioVeioDoTiny(null, null)).toBe(false)
     expect(rastreioVeioDoTiny('', '')).toBe(false)
+  })
+})
+
+describe('SKU do cadastro conferido no Tiny, no Recebimento', () => {
+  const item = (sobre: Partial<ItemDoRecebimento> = {}): ItemDoRecebimento => ({
+    id: 'i1',
+    produto: 'Livro - A Psicologia Financeira',
+    quantidade: 1,
+    externo: false,
+    sku: 'AUVP-LIVROS',
+    extras: [],
+    situacao: 'a caminho',
+    origem: 'cadastro',
+    compradoEm: null,
+    ...sobre,
+  })
+  const pedido = (itens: ItemDoRecebimento[]): PedidoACaminho => ({
+    solicitacaoId: 's1',
+    codigo: 'SOL-2026-0009',
+    consultor: 'Carla',
+    destinatario: 'Ana',
+    cidade: 'São Paulo',
+    uf: 'SP',
+    teste: false,
+    compradoEm: new Date('2026-12-01'),
+    itens,
+  })
+
+  it('confere só o SKU do cadastro dos itens a caminho, um por código', () => {
+    const p = pedido([
+      item(),
+      item({ id: 'i2' }),
+      item({ id: 'i3', origem: 'informado', sku: 'CONS-0025-1' }),
+      item({ id: 'i4', situacao: 'chegou', sku: 'OUTRO' }),
+    ])
+    expect(skusParaConferir([p])).toEqual(['AUVP-LIVROS'])
+  })
+
+  it('o que o Tiny recusa volta a faltar, com o código antigo à vista', () => {
+    const [p] = aplicarConferenciaDoTiny(
+      [pedido([item()])],
+      new Map([['AUVP-LIVROS', 'O Tiny não tem produto com o SKU "AUVP-LIVROS".']]),
+    )
+    expect(p!.itens[0]).toMatchObject({
+      origem: 'falta',
+      sku: null,
+      skuRecusado: { sku: 'AUVP-LIVROS' },
+    })
+    expect(entraNaAba(p!.itens[0]!, 'falta')).toBe(true)
+  })
+
+  it('o que o Tiny tem, ou não deu para conferir, continua automático', () => {
+    const [p] = aplicarConferenciaDoTiny([pedido([item()])], new Map())
+    expect(p!.itens[0]).toMatchObject({ origem: 'cadastro', sku: 'AUVP-LIVROS' })
   })
 })

@@ -77,6 +77,14 @@ consultor da solicitação com aquele código, gravado na mesma transação do
 evento. O sino fica no canto de cima, com o número de não lidos; `/avisos`
 lista, leva à solicitação e marca como lidos ao abrir.
 
+Cada mudança de status também avisa o consultor (Armando, 18/12/2026;
+`src/lib/avisos/status.ts`), na mesma transação da mudança: um aviso por ação,
+com o status em que o pedido parou (o lote que passa por dois status avisa
+uma vez), a frase de `oQueAconteceAgora` e o motivo. Entrega em verde; volta,
+problema, devolução e cancelamento em destaque. Quem mudou o próprio pedido
+não é avisado. A chave é o registro do histórico, então nada se repete. O
+e-mail fica para quando houver conta de envio: entra na mesma função.
+
 - **Tom** (`src/lib/rastreio/avisos.ts`): entrega em verde; o que pede ação
   (retirada na agência, tentativa sem sucesso, ausente, endereço incorreto,
   extravio, roubo, devolução) em destaque; o resto é comum.

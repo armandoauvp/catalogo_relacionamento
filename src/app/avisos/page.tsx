@@ -11,7 +11,7 @@ import { MarcarLidos } from './marcar-lidos'
 
 /**
  * Os avisos de quem está logado, do mais novo para o mais antigo. Hoje vêm do
- * rastreio dos Correios: cada movimento do presente que a pessoa pediu.
+ * rastreio dos Correios e das mudanças de status: cada movimento do presente que a pessoa pediu.
  */
 export default async function AvisosPage() {
   const usuario = await exigirUsuario()
@@ -35,13 +35,13 @@ export default async function AvisosPage() {
       <MarcarLidos haNovos={avisos.some((a) => !a.lidaEm)} />
       <CabecalhoDaPagina
         titulo="Avisos"
-        descricao="Cada movimento dos presentes que você pediu, como os Correios contam: postado, a caminho, entregue, aguardando retirada ou com problema."
+        descricao="Cada movimento dos presentes que você pediu: a aprovação, a compra, a chegada, o envio e, depois de postado, o que os Correios contam até a entrega."
       />
 
       {avisos.length === 0 ? (
         <EstadoVazio
           titulo="Nenhum aviso ainda"
-          descricao="Quando um presente seu for postado, cada movimento dele nos Correios aparece aqui."
+          descricao="Quando um presente seu mudar de etapa, ou andar nos Correios, o aviso aparece aqui."
         />
       ) : (
         <ul className="bg-card divide-border divide-y rounded-lg border">

@@ -365,6 +365,36 @@ export type ItemDoRecebimento = ItemNaChegada & {
   situacao: SituacaoNoPedido
   origem: OrigemDoSku
   compradoEm: Date | null
+  /** O SKU do cadastro que o Tiny não tem: aparece riscado, para trocar. */
+  skuRecusado?: { sku: string; erro: string }
+}
+
+/**
+ * O SKU do cadastro só é "automático" se o Tiny o tem (Maria, 18/12/2026): o
+ * catálogo trazia códigos AUVP-... que nunca foram para lá, e a tela os dava
+ * como certos. O que o Tiny recusa volta a faltar, com o código antigo à vista.
+ * SKU fora do mapa (Tiny desligado, limite de chamadas) fica como estava.
+ */
+export function aplicarConferenciaDoTiny(
+  pedidos: readonly PedidoACaminho[],
+  recusados: ReadonlyMap<string, string>,
+): PedidoACaminho[] {
+  return pedidos.map((p) => ({
+    ...p,
+    itens: p.itens.map((i) => {
+      const erro = i.origem === 'cadastro' && i.sku ? recusados.get(i.sku) : undefined
+      if (!erro || !i.sku) return i
+      return { ...i, origem: 'falta' as const, sku: null, skuRecusado: { sku: i.sku, erro } }
+    }),
+  }))
+}
+
+/** Os SKUs do cadastro que o Recebimento confere no Tiny: um por código. */
+export function skusParaConferir(pedidos: readonly PedidoACaminho[]): string[] {
+  const skus = pedidos.flatMap((p) =>
+    p.itens.filter((i) => i.situacao === 'a caminho' && i.origem === 'cadastro').map((i) => i.sku),
+  )
+  return [...new Set(skus.filter((s): s is string => Boolean(s)))]
 }
 
 /** O pedido comprado, com todos os itens: o Recebimento mostra um por cartão. */

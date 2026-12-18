@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import { avisarMudancaDeStatus } from '@/lib/avisos/status'
 import { after } from 'next/server'
 import { OrigemProduto, Prisma, StatusSolicitacao } from '@prisma/client'
 import { db } from '@/lib/db'
@@ -823,13 +824,20 @@ export async function marcarItensComprados(
           where: { id: solicitacaoId },
           data: { status: StatusSolicitacao.comprado },
         })
-        await tx.solicitacaoHistorico.create({
+        const historico = await tx.solicitacaoHistorico.create({
           data: {
             solicitacaoId,
             statusAnterior: StatusSolicitacao.aguardando_compra,
             statusNovo: StatusSolicitacao.comprado,
             usuarioId: usuario.id,
           },
+          select: { id: true },
+        })
+        await avisarMudancaDeStatus(tx, historico.id, {
+          solicitacaoId,
+          autorId: usuario.id,
+          statusAnterior: StatusSolicitacao.aguardando_compra,
+          statusNovo: StatusSolicitacao.comprado,
         })
         await sincronizarDemandaDoPresente(tx, solicitacaoId, StatusSolicitacao.comprado, {
           registradoPor: usuario.id,
@@ -887,7 +895,7 @@ async function gravarMudancaDeStatus(
 ) {
   const foiParaOTiny = await db.$transaction(async (tx) => {
     await tx.solicitacao.update({ where: { id: solicitacao.id }, data: { status: statusNovo } })
-    await tx.solicitacaoHistorico.create({
+    const historico = await tx.solicitacaoHistorico.create({
       data: {
         solicitacaoId: solicitacao.id,
         statusAnterior: solicitacao.status,
@@ -895,6 +903,14 @@ async function gravarMudancaDeStatus(
         usuarioId,
         motivo,
       },
+      select: { id: true },
+    })
+    await avisarMudancaDeStatus(tx, historico.id, {
+      solicitacaoId: solicitacao.id,
+      autorId: usuarioId,
+      statusAnterior: solicitacao.status,
+      statusNovo,
+      motivo,
     })
     // Comprada a solicitação inteira, os itens que faltavam ficam comprados por
     // quem marcou: a compra por item e a por solicitação contam a mesma história.
@@ -1115,6 +1131,7 @@ export async function encaminharEmLote(
       // o encaminhamento dos outros dezenove.
       await db.$transaction(async (tx) => {
         let anterior = solicitacao.status
+        let ultimoHistorico: string | null = null
 
         for (const passo of caminho.passos) {
           if (ehChegadaDoItem(anterior, passo)) {
@@ -1123,15 +1140,26 @@ export async function encaminharEmLote(
               (await enfileirarEntradasDaChegada(tx, solicitacao.id, usuario.id)) || algumParaOTiny
           }
           await tx.solicitacao.update({ where: { id: solicitacao.id }, data: { status: passo } })
-          await tx.solicitacaoHistorico.create({
+          const historico = await tx.solicitacaoHistorico.create({
             data: {
               solicitacaoId: solicitacao.id,
               statusAnterior: anterior,
               statusNovo: passo,
               usuarioId: usuario.id,
             },
+            select: { id: true },
           })
+          ultimoHistorico = historico.id
           anterior = passo
+        }
+        // Um aviso por pedido, com onde ele parou: os passos do meio são do lote.
+        if (ultimoHistorico) {
+          await avisarMudancaDeStatus(tx, ultimoHistorico, {
+            solicitacaoId: solicitacao.id,
+            autorId: usuario.id,
+            statusAnterior: solicitacao.status,
+            statusNovo: anterior,
+          })
         }
 
         await sincronizarDemandaDoPresente(tx, solicitacao.id, anterior, {
@@ -1452,14 +1480,23 @@ export async function corrigirSolicitacao(
           where: { id: atual.id },
           data: { status: StatusSolicitacao.comprado },
         })
-        await tx.solicitacaoHistorico.create({
+        const motivo = 'Nada mais a comprar depois da correção do pedido.'
+        const historico = await tx.solicitacaoHistorico.create({
           data: {
             solicitacaoId: atual.id,
             statusAnterior: StatusSolicitacao.aguardando_compra,
             statusNovo: StatusSolicitacao.comprado,
             usuarioId: usuario.id,
-            motivo: 'Nada mais a comprar depois da correção do pedido.',
+            motivo,
           },
+          select: { id: true },
+        })
+        await avisarMudancaDeStatus(tx, historico.id, {
+          solicitacaoId: atual.id,
+          autorId: usuario.id,
+          statusAnterior: StatusSolicitacao.aguardando_compra,
+          statusNovo: StatusSolicitacao.comprado,
+          motivo,
         })
         await sincronizarDemandaDoPresente(tx, atual.id, StatusSolicitacao.comprado, {
           registradoPor: usuario.id,

@@ -46,6 +46,7 @@ duplique numa tela.
 | Entrada no estoque do Tiny       | `src/lib/tiny/estoque.ts`                 |
 | Contas do Tiny (três empresas)   | `src/lib/tiny/contas.ts`                  |
 | Histórico do rastreio (Correios) | `src/lib/rastreio/`                       |
+| Aviso ao consultor por status    | `src/lib/avisos/status.ts`                |
 | Leitura do CSV de clientes       | `src/lib/importacao-clientes.ts`          |
 | Tarefas trazidas do ClickUp      | `src/lib/importacao-clickup.ts`           |
 | Filtro e exportação de clientes  | `src/lib/filtro-de-clientes.ts`           |

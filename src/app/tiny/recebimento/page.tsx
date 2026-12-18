@@ -2,7 +2,15 @@ import type { Route } from 'next'
 import { PackageCheck } from 'lucide-react'
 import { exigirPermissao } from '@/lib/auth-guards'
 import { chegaSemConferirSku } from '@/lib/permissions'
-import { diasDesde, entraNaAba, pedidosACaminho, type AbaDoRecebimento } from '@/lib/expedicao'
+import {
+  aplicarConferenciaDoTiny,
+  diasDesde,
+  entraNaAba,
+  pedidosACaminho,
+  skusParaConferir,
+  type AbaDoRecebimento,
+} from '@/lib/expedicao'
+import { skusRecusadosPeloTiny } from '@/lib/tiny/conferencia-do-recebimento'
 import { LinkDeFiltro } from '@/components/filtro-sem-piscar'
 import { CabecalhoDaPagina, EstadoVazio } from '@/components/pagina'
 import { cn } from '@/lib/utils'
@@ -36,7 +44,12 @@ export default async function RecebimentoPage({
   const params = await searchParams
   const aba: AbaDoRecebimento =
     params.aba === 'falta' || params.aba === 'cadastro' ? params.aba : 'todos'
-  const pedidos = await pedidosACaminho()
+  // O SKU do cadastro que o Tiny não tem volta a faltar, em vez de passar por certo.
+  const lidos = await pedidosACaminho()
+  const pedidos = aplicarConferenciaDoTiny(
+    lidos,
+    await skusRecusadosPeloTiny(skusParaConferir(lidos)),
+  )
   const agora = new Date()
 
   const quantos = (a: AbaDoRecebimento) =>
