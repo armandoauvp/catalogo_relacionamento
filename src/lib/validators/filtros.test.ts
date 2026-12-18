@@ -16,6 +16,17 @@ describe('filtro da gestão', () => {
     expect(filtroSolicitacoesSchema.parse({ status: '' }).status).toBeUndefined()
   })
 
+  it('carta pendente soma ao status pedido, sem trocá-lo', () => {
+    const f = filtroSolicitacoesSchema.parse({ carta: 'pendente', status: 'comprado' })
+    expect(whereDeSolicitacoes(f)).toEqual({
+      status: { in: ['comprado'] },
+      cartaFeitaEm: null,
+      mensagemCarta: { not: '' },
+      AND: [{ status: { not: 'cancelado' } }],
+    })
+    expect(filtroSolicitacoesSchema.parse({ carta: 'outra' }).carta).toBeUndefined()
+  })
+
   it('rota desconhecida é ignorada, e não erro', () => {
     expect(filtroSolicitacoesSchema.parse({ rota: 'compra' }).rota).toBe('compra')
     expect(filtroSolicitacoesSchema.parse({ rota: 'qualquer' }).rota).toBeUndefined()

@@ -10,7 +10,7 @@ import {
   pesquisarContatos,
   pesquisarProdutos,
 } from './api'
-import { conferirSku } from './skus'
+import { conferirSku, skusDoItem } from './skus'
 import { gravarEntradasDaChegada, processarEntradas } from './estoque'
 import { montarContato } from './contato'
 import {
@@ -110,13 +110,7 @@ async function pedidoDoPresente(banco: Banco, solicitacaoId: string) {
     configuracaoTiny(banco),
   ])
 
-  const itens = s.itens.map((i) => ({
-    // O SKU conferido no "Chegou" vale antes do cadastro: é o do que chegou.
-    codigo: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
-    descricao: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
-    quantidade: i.quantidade,
-    valorUnitario: i.valorUnitario.toFixed(2),
-  }))
+  const itens = s.itens.flatMap((i) => linhasDoItem(i))
 
   const payload = montarPedido({
     destinatario: {
@@ -150,6 +144,40 @@ async function pedidoDoPresente(banco: Banco, solicitacaoId: string) {
     .map((i) => i.produto!.nome)
 
   return { s, payload, resumo: resumoDosItens(itens), semSku }
+}
+
+/**
+ * As linhas do pedido para um item. O SKU conferido no "Chegou" vale antes do
+ * cadastro: é o do que chegou. O item que junta mais de um produto do Tiny
+ * ("Cuia + Vela") sai em uma linha por SKU, com a mesma quantidade; o valor do
+ * item fica na primeira, para o total do pedido continuar o mesmo.
+ */
+export function linhasDoItem(i: {
+  skuTiny: string | null
+  skusExtrasTiny?: readonly string[] | null
+  descricaoLivre: string | null
+  quantidade: number
+  valorUnitario: Prisma.Decimal
+  produto: { nome: string; skuTiny: string | null } | null
+}) {
+  const descricao = i.produto?.nome ?? i.descricaoLivre ?? 'Presente'
+  const skus = skusDoItem(i)
+  if (skus.length <= 1) {
+    return [
+      {
+        codigo: skus[0] ?? null,
+        descricao,
+        quantidade: i.quantidade,
+        valorUnitario: i.valorUnitario.toFixed(2),
+      },
+    ]
+  }
+  return skus.map((codigo, n) => ({
+    codigo,
+    descricao: `${descricao} (${n + 1}/${skus.length})`,
+    quantidade: i.quantidade,
+    valorUnitario: n === 0 ? i.valorUnitario.toFixed(2) : '0.00',
+  }))
 }
 
 const avisoDeSemSku = (nomes: string[]) =>

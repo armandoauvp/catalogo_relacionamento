@@ -158,3 +158,36 @@ export function lerPlanilhaDeSkus(
 
   return { linhas, faltando: [] }
 }
+
+/**
+ * Os SKUs digitados num campo só, separados por vírgula, ponto e vírgula ou
+ * linha: é como o item que junta dois produtos ("Cuia + Vela") recebe os dois.
+ * Repetido conta uma vez.
+ */
+export function separarSkus(texto: string | null | undefined): string[] {
+  const vistos = new Set<string>()
+  return (texto ?? '')
+    .split(/[,;\n]+/)
+    .map((s) => s.trim())
+    .filter((s) => {
+      const chave = s.toLowerCase()
+      if (!s || vistos.has(chave)) return false
+      vistos.add(chave)
+      return true
+    })
+}
+
+/**
+ * Todos os SKUs com que o item vai ao Tiny, na ordem: o conferido no item (ou o
+ * do presente) e os extras do item que junta mais de um produto. Sem o
+ * primeiro, nenhum: o item ainda não tem SKU.
+ */
+export function skusDoItem(item: {
+  skuTiny: string | null
+  skusExtrasTiny?: readonly string[] | null
+  produto?: { skuTiny: string | null } | null
+}): string[] {
+  const principal = item.skuTiny?.trim() || item.produto?.skuTiny?.trim()
+  if (!principal) return []
+  return separarSkus([principal, ...(item.skusExtrasTiny ?? [])].join(','))
+}

@@ -20,6 +20,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PencilLine } from 'lucide-react'
 import { correcaoCabe } from '@/lib/correcao'
+import { situacaoDaCarta } from '@/lib/carta'
+import { CaixaDaCarta } from '@/components/carta-feita'
 import { AlterarStatus, MarcarComoTeste } from './alterar-status'
 
 /** Detalhe da solicitação: itens, entrega, carta, rastreio e histórico completo. */
@@ -59,6 +61,7 @@ export default async function DetalheSolicitacaoPage({
         orderBy: { criadoEm: 'desc' },
       },
       pedidoTiny: { select: { id: true } },
+      cartaFeitaPor: { select: { nome: true } },
     },
   })
 
@@ -74,6 +77,7 @@ export default async function DetalheSolicitacaoPage({
 
   const passo = proximoPasso(solicitacao.status, solicitacao.itens)
   const proximo = passo && cabe(passo.destino) ? passo : null
+  const carta = situacaoDaCarta(solicitacao)
   const podeCorrigir =
     pode(usuario.perfil, 'solicitacao.editar') &&
     correcaoCabe(solicitacao.status, solicitacao.pedidoTiny !== null)
@@ -114,32 +118,55 @@ export default async function DetalheSolicitacaoPage({
         verDadosSensiveis={pode(usuario.perfil, 'cliente.verDadosSensiveis')}
         trocarLink={podeCorrigir}
         acoes={
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Alterar status</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {!podeAlterar ? (
-                <p className="text-muted-foreground text-sm">
-                  Seu perfil acompanha o status, mas não o altera.
-                </p>
-              ) : proximos.length === 0 ? (
-                <p className="text-muted-foreground text-sm">
-                  {ROTULO_STATUS[solicitacao.status]} é um status final e não admite mudança.
-                </p>
-              ) : (
-                <AlterarStatus
-                  solicitacaoId={solicitacao.id}
-                  atual={solicitacao.status}
-                  opcoes={proximos}
-                  proximo={proximo}
-                />
-              )}
-              {podeAlterar ? (
-                <MarcarComoTeste solicitacaoId={solicitacao.id} teste={solicitacao.teste} />
-              ) : null}
-            </CardContent>
-          </Card>
+          <>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Alterar status</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {!podeAlterar ? (
+                  <p className="text-muted-foreground text-sm">
+                    Seu perfil acompanha o status, mas não o altera.
+                  </p>
+                ) : proximos.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">
+                    {ROTULO_STATUS[solicitacao.status]} é um status final e não admite mudança.
+                  </p>
+                ) : (
+                  <AlterarStatus
+                    solicitacaoId={solicitacao.id}
+                    atual={solicitacao.status}
+                    opcoes={proximos}
+                    proximo={proximo}
+                  />
+                )}
+                {podeAlterar ? (
+                  <MarcarComoTeste solicitacaoId={solicitacao.id} teste={solicitacao.teste} />
+                ) : null}
+              </CardContent>
+            </Card>
+            {carta !== 'sem carta' ? (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Carta</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1">
+                  <CaixaDaCarta
+                    solicitacaoId={solicitacao.id}
+                    codigo={solicitacao.codigo}
+                    feita={carta === 'feita'}
+                    podeMarcar={pode(usuario.perfil, 'carta.marcarFeita')}
+                    rotulo="Carta feita"
+                  />
+                  <p className="text-muted-foreground text-xs">
+                    {solicitacao.cartaFeitaEm
+                      ? `Marcada por ${solicitacao.cartaFeitaPor?.nome ?? 'alguém'} em ${formatarData(solicitacao.cartaFeitaEm)}.`
+                      : 'Pendente. Marque quando a carta estiver pronta para ir na caixa.'}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : null}
+          </>
         }
       />
     </>

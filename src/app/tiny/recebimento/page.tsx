@@ -1,100 +1,130 @@
+import type { Route } from 'next'
 import { PackageCheck } from 'lucide-react'
 import { exigirPermissao } from '@/lib/auth-guards'
 import { chegaSemConferirSku } from '@/lib/permissions'
-import { diasDesde, itensACaminho, type SituacaoNoPedido } from '@/lib/expedicao'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
+import { diasDesde, entraNaAba, pedidosACaminho, type AbaDoRecebimento } from '@/lib/expedicao'
+import { LinkDeFiltro } from '@/components/filtro-sem-piscar'
 import { CabecalhoDaPagina, EstadoVazio } from '@/components/pagina'
-import { Chegou } from './chegou'
+import { cn } from '@/lib/utils'
+import { CartaoDoPedido } from './pedido'
 
 /**
- * Recebimento: o que o Financeiro comprou e ainda não chegou, um item por
- * linha, com o "Chegou".
+ * Recebimento: o que o Financeiro comprou e ainda não chegou, um pedido por
+ * cartão, com o SKU de cada item e o "Chegou".
  *
  * Mora no Tiny, e não na Expedição, porque é a entrada no estoque de lá: o
  * "Chegou" confere o SKU no Tiny e lança a entrada. A Expedição fica só com o
  * que está pronto para separar (João e Murilo, 10/12/2026). Quem confirma
  * chegada sem operar o Tiny, como o Admin de Relacionamento, vê só esta aba.
+ *
+ * As abas separam o que preencher (falta SKU) do que conferir (o SKU veio
+ * sozinho do cadastro do presente), como pediu a Maria em 18/12/2026.
  */
-export default async function RecebimentoPage() {
+const ABAS: { aba: AbaDoRecebimento; rotulo: string }[] = [
+  { aba: 'todos', rotulo: 'Todos' },
+  { aba: 'falta', rotulo: 'Falta SKU' },
+  { aba: 'cadastro', rotulo: 'SKU automático' },
+]
+
+export default async function RecebimentoPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const usuario = await exigirPermissao('expedicao.receberItem')
   const semConferirSku = chegaSemConferirSku(usuario.email)
-  const aCaminho = await itensACaminho()
+  const params = await searchParams
+  const aba: AbaDoRecebimento =
+    params.aba === 'falta' || params.aba === 'cadastro' ? params.aba : 'todos'
+  const pedidos = await pedidosACaminho()
   const agora = new Date()
+
+  const quantos = (a: AbaDoRecebimento) =>
+    pedidos.reduce((n, p) => n + p.itens.filter((i) => entraNaAba(i, a)).length, 0)
+  const naAba = pedidos.filter((p) => p.itens.some((i) => entraNaAba(i, aba)))
 
   return (
     <>
       <CabecalhoDaPagina
         titulo="Recebimento"
-        descricao="Cada item que o Financeiro comprou e ainda não chegou. Com o item na mão e conferido, clique em Chegou: ele entra no estoque do Tiny e, quando chega o último item do pedido, o pedido vai para a Expedição."
+        descricao="Cada pedido que o Financeiro comprou e ainda não chegou, com o SKU de cada item. Preencha o que falta, confira o que veio do cadastro e, com o item na mão, clique em Chegou: ele entra no estoque do Tiny e, quando chega o último item, o pedido vai para a Expedição."
       />
 
-      {aCaminho.length === 0 ? (
+      {pedidos.length === 0 ? (
         <EstadoVazio
           titulo="Nada a caminho"
-          descricao="Os itens aparecem aqui quando o Financeiro marca a compra. O de estoque não passa por aqui: já está na prateleira."
+          descricao="Os pedidos aparecem aqui quando o Financeiro marca a compra. O item de estoque não passa por aqui: já está na prateleira."
         />
       ) : (
         <>
+          <nav aria-label="Abas do recebimento" className="mb-4 flex flex-wrap gap-2">
+            {ABAS.map(({ aba: a, rotulo }) => {
+              const ligada = a === aba
+              return (
+                <LinkDeFiltro
+                  key={a}
+                  href={
+                    (a === 'todos' ? '/tiny/recebimento' : `/tiny/recebimento?aba=${a}`) as Route
+                  }
+                  aria-current={ligada ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+                    ligada
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-input bg-background hover:bg-accent',
+                  )}
+                >
+                  {rotulo}
+                  <span
+                    className={cn(
+                      'tabular-nums',
+                      ligada ? 'text-primary-foreground/80' : 'text-muted-foreground',
+                      a === 'falta' && !ligada && quantos('falta') > 0 && 'text-destructive',
+                    )}
+                  >
+                    {quantos(a)}
+                  </span>
+                </LinkDeFiltro>
+              )
+            })}
+          </nav>
+
           <p className="text-muted-foreground mb-4 flex items-center gap-2 text-sm">
             <PackageCheck className="size-4" aria-hidden="true" />
             <span className="tabular-nums">
-              {aCaminho.length} {aCaminho.length === 1 ? 'item a caminho' : 'itens a caminho'}
+              {naAba.length} {naAba.length === 1 ? 'pedido' : 'pedidos'}
+              {aba === 'falta'
+                ? ' com item sem SKU'
+                : aba === 'cadastro'
+                  ? ' com SKU vindo do cadastro, para conferir'
+                  : ' a caminho'}
             </span>
           </p>
-          <Card className="divide-y" data-tour="recebimento">
-            {aCaminho.map((item) => {
-              const dias = diasDesde(item.compradoEm, agora)
-              return (
-                // O lado direito não quebra: com um nome longo, o "Chegou"
-                // ficava solto embaixo, fora do alinhamento das outras.
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 sm:flex-1">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                      <span>
-                        <span className="tabular-nums">{item.quantidade}×</span> {item.produto}
-                      </span>
-                      {item.externo ? <Badge variant="muted">fora do catálogo</Badge> : null}
-                      {item.teste ? <Badge variant="warning">teste</Badge> : null}
-                    </p>
-                    <p className="text-muted-foreground mt-0.5 text-sm">
-                      <span className="tabular-nums">{item.codigo}</span> · para {item.destinatario}
-                      , {item.cidade}/{item.uf}
-                    </p>
-                    {item.junto.length ? (
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        Junto no pedido:{' '}
-                        {item.junto
-                          .map(
-                            (j) => `${j.quantidade}× ${j.produto} (${ROTULO_DO_JUNTO[j.situacao]})`,
-                          )
-                          .join(', ')}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="text-muted-foreground text-xs whitespace-nowrap">
-                      {dias === 0
-                        ? 'Comprado hoje'
-                        : `Comprado há ${dias} ${dias === 1 ? 'dia' : 'dias'}`}
-                    </span>
-                    <Chegou codigo={item.codigo} item={item} semConferirSku={semConferirSku} />
-                  </div>
-                </div>
-              )
-            })}
-          </Card>
+
+          {naAba.length === 0 ? (
+            <EstadoVazio
+              titulo={aba === 'falta' ? 'Nenhum SKU faltando' : 'Nada para conferir'}
+              descricao={
+                aba === 'falta'
+                  ? 'Todo item a caminho já tem SKU.'
+                  : 'Nenhum item a caminho usa o SKU do cadastro.'
+              }
+            />
+          ) : (
+            <div className="space-y-4" data-tour="recebimento">
+              {naAba.map((pedido) => (
+                <CartaoDoPedido
+                  key={pedido.solicitacaoId}
+                  pedido={pedido}
+                  aba={aba}
+                  dias={diasDesde(pedido.compradoEm, agora)}
+                  semConferirSku={semConferirSku}
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
     </>
   )
-}
-
-const ROTULO_DO_JUNTO: Record<SituacaoNoPedido, string> = {
-  estoque: 'do estoque',
-  chegou: 'já chegou',
-  'a caminho': 'também a caminho',
 }

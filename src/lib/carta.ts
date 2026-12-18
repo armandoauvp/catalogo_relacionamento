@@ -185,3 +185,27 @@ export function espacoRestante(mensagem: string): { restam: number; excedeu: boo
   const restam = LIMITE_DA_MENSAGEM - mensagem.length
   return { restam, excedeu: restam < 0 }
 }
+
+/**
+ * Onde a carta está, para quem cuida delas (Maria, 18/12/2026): a coluna que a
+ * planilha da área tinha. A solicitação cancelada não leva carta, e a sem
+ * mensagem não tem o que fazer, então nenhuma das duas fica pendente.
+ */
+export type SituacaoDaCarta = 'feita' | 'pendente' | 'sem carta'
+
+export function situacaoDaCarta(s: {
+  status: string
+  mensagemCarta: string
+  cartaFeitaEm: Date | null
+}): SituacaoDaCarta {
+  if (s.cartaFeitaEm) return 'feita'
+  if (s.status === 'cancelado' || !s.mensagemCarta.trim()) return 'sem carta'
+  return 'pendente'
+}
+
+/** A mesma regra no `where`: o filtro e a contagem da gestão leem daqui. */
+export function whereDaCarta(situacao: 'feita' | 'pendente') {
+  return situacao === 'feita'
+    ? { cartaFeitaEm: { not: null } }
+    : { cartaFeitaEm: null, status: { not: 'cancelado' as const }, mensagemCarta: { not: '' } }
+}

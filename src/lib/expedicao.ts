@@ -7,7 +7,14 @@ import { totalDosItens, type Dinheiro } from './money'
 import { ROTULO_MOTIVO } from './validators/solicitacao'
 import { chegaPelaCompra, precisaDeCompra, saiuParaEntrega } from './status'
 import type { ColunaExport } from './export/linhas'
-import { previaDaCarta, textoDaCarta, type PreviaDaCarta } from './carta'
+import { separarSkus } from './tiny/skus'
+import {
+  previaDaCarta,
+  situacaoDaCarta,
+  textoDaCarta,
+  type PreviaDaCarta,
+  type SituacaoDaCarta,
+} from './carta'
 
 /**
  * Pedido de expedição.
@@ -63,6 +70,8 @@ export type PedidoDeExpedicao = {
   observacoes: string | null
   /** A folha como o consultor a viu na revisão. */
   carta: PreviaDaCarta
+  /** Quem cuida das cartas já a marcou como feita: a caixa não fecha sem ela. */
+  situacaoDaCarta: SituacaoDaCarta
   itens: ItemDoPedido[]
   valorTotal: Dinheiro
 
@@ -154,11 +163,15 @@ export type ItemNaChegada = {
   externo: boolean
   /** O do catálogo, ou o já informado numa chegada anterior que não andou. */
   sku: string | null
+  /** Os outros SKUs do item fora do catálogo que junta mais de um produto. */
+  extras?: readonly string[]
 }
 
 export type SkuDaChegada = {
   itemId: string
   sku: string
+  /** Os demais SKUs do item que junta mais de um produto do Tiny. */
+  extras: string[]
   externo: boolean
   /** Informado agora: fica gravado no item e, se for do catálogo, no presente. */
   informado: boolean
@@ -173,18 +186,36 @@ export type SkuDaChegada = {
  * Faltando algum, a chegada não anda.
  */
 export function skusDaChegada(
-  itens: readonly Pick<ItemNaChegada, 'id' | 'produto' | 'externo' | 'sku'>[],
+  itens: readonly Pick<ItemNaChegada, 'id' | 'produto' | 'externo' | 'sku' | 'extras'>[],
   informados: Readonly<Record<string, string | undefined>>,
 ): { ok: true; skus: SkuDaChegada[] } | { ok: false; erro: string } {
   const semSku: string[] = []
+  const variosNoCatalogo: string[] = []
   const skus: SkuDaChegada[] = []
   for (const item of itens) {
-    const digitado = informados[item.id]?.trim()
-    const sku = digitado || item.sku?.trim()
-    // Digitar o mesmo SKU do cadastro não é informar outro.
-    const informado = Boolean(digitado) && digitado !== item.sku?.trim()
-    if (sku) skus.push({ itemId: item.id, sku, externo: item.externo, informado })
-    else semSku.push(item.produto)
+    const digitados = separarSkus(informados[item.id])
+    const atuais = separarSkus([item.sku ?? '', ...(item.extras ?? [])].join(','))
+    const lista = digitados.length ? digitados : atuais
+    if (!lista.length) {
+      semSku.push(item.produto)
+      continue
+    }
+    // O do catálogo é um presente, com um SKU: só o de fora junta vários.
+    if (!item.externo && lista.length > 1) {
+      variosNoCatalogo.push(item.produto)
+      continue
+    }
+    // Digitar os mesmos SKUs do cadastro não é informar outros.
+    const informado =
+      digitados.length > 0 && digitados.join('|').toLowerCase() !== atuais.join('|').toLowerCase()
+    const [sku, ...extras] = lista
+    skus.push({ itemId: item.id, sku: sku!, extras, externo: item.externo, informado })
+  }
+  if (variosNoCatalogo.length) {
+    return {
+      ok: false,
+      erro: `Só o presente fora do catálogo leva mais de um SKU: ${variosNoCatalogo.join(', ')}.`,
+    }
   }
   if (semSku.length) {
     return { ok: false, erro: `Cadastre no Tiny e informe o SKU de: ${semSku.join(', ')}.` }
@@ -209,6 +240,46 @@ export type ItemACaminho = ItemNaChegada & {
   junto: { produto: string; quantidade: number; situacao: SituacaoNoPedido }[]
 }
 
+/** O que o Recebimento lê de cada pedido comprado. */
+const PEDIDO_COMPRADO = {
+  id: true,
+  codigo: true,
+  dataSolicitacao: true,
+  entregaDestinatario: true,
+  entregaCidade: true,
+  entregaUf: true,
+  teste: true,
+  consultor: { select: { nome: true } },
+  itens: {
+    select: {
+      id: true,
+      quantidade: true,
+      descricaoLivre: true,
+      produtoId: true,
+      skuTiny: true,
+      skusExtrasTiny: true,
+      doEstoque: true,
+      compradoEm: true,
+      chegouEm: true,
+      produto: {
+        select: {
+          nome: true,
+          skuTiny: true,
+          origem: true,
+          controlaEstoque: true,
+          estoque: true,
+        },
+      },
+    },
+  },
+  historico: {
+    where: { statusNovo: StatusSolicitacao.comprado },
+    orderBy: { criadoEm: 'desc' },
+    take: 1,
+    select: { criadoEm: true },
+  },
+} as const
+
 /**
  * O que o Financeiro comprou e ainda não chegou à Logística, item a item e
  * mais antigo primeiro. O de estoque do mesmo pedido não está aqui: já está
@@ -217,43 +288,7 @@ export type ItemACaminho = ItemNaChegada & {
 export async function itensACaminho(): Promise<ItemACaminho[]> {
   const solicitacoes = await db.solicitacao.findMany({
     where: { status: StatusSolicitacao.comprado },
-    select: {
-      id: true,
-      codigo: true,
-      dataSolicitacao: true,
-      entregaDestinatario: true,
-      entregaCidade: true,
-      entregaUf: true,
-      teste: true,
-      consultor: { select: { nome: true } },
-      itens: {
-        select: {
-          id: true,
-          quantidade: true,
-          descricaoLivre: true,
-          produtoId: true,
-          skuTiny: true,
-          doEstoque: true,
-          compradoEm: true,
-          chegouEm: true,
-          produto: {
-            select: {
-              nome: true,
-              skuTiny: true,
-              origem: true,
-              controlaEstoque: true,
-              estoque: true,
-            },
-          },
-        },
-      },
-      historico: {
-        where: { statusNovo: StatusSolicitacao.comprado },
-        orderBy: { criadoEm: 'desc' },
-        take: 1,
-        select: { criadoEm: true },
-      },
-    },
+    select: PEDIDO_COMPRADO,
   })
   const nome = (i: { produto: { nome: string } | null; descricaoLivre: string | null }) =>
     i.produto?.nome ?? i.descricaoLivre ?? '-'
@@ -269,6 +304,7 @@ export async function itensACaminho(): Promise<ItemACaminho[]> {
           quantidade: i.quantidade,
           externo: !i.produtoId,
           sku: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
+          extras: i.skusExtrasTiny,
           solicitacaoId: s.id,
           codigo: s.codigo,
           consultor: s.consultor.nome,
@@ -306,6 +342,94 @@ export async function avisosDaExpedicao(): Promise<{ prontos: number; aCaminho: 
     db.solicitacao.count({ where: { status: StatusSolicitacao.comprado } }),
   ])
   return { prontos, aCaminho }
+}
+
+/**
+ * De onde veio o SKU de um item, para quem recebe conferir (Maria, 18/12/2026):
+ * do cadastro do presente, preenchido sozinho; informado por alguém no item,
+ * no "Chegou" ou no Recebimento; ou ainda faltando.
+ */
+export type OrigemDoSku = 'cadastro' | 'informado' | 'falta'
+
+export function origemDoSku(item: {
+  skuTiny: string | null
+  produto: { skuTiny: string | null } | null
+}): OrigemDoSku {
+  if (item.skuTiny?.trim()) return 'informado'
+  if (item.produto?.skuTiny?.trim()) return 'cadastro'
+  return 'falta'
+}
+
+/** Um item no cartão do pedido, inclusive o de estoque e o que já chegou. */
+export type ItemDoRecebimento = ItemNaChegada & {
+  situacao: SituacaoNoPedido
+  origem: OrigemDoSku
+  compradoEm: Date | null
+}
+
+/** O pedido comprado, com todos os itens: o Recebimento mostra um por cartão. */
+export type PedidoACaminho = {
+  solicitacaoId: string
+  codigo: string
+  consultor: string
+  destinatario: string
+  cidade: string
+  uf: string
+  teste: boolean
+  /** A compra mais antiga dos itens a caminho: a base do "comprado há N dias". */
+  compradoEm: Date
+  itens: ItemDoRecebimento[]
+}
+
+/** As abas do Recebimento: tudo, o que falta SKU e o que veio do cadastro. */
+export type AbaDoRecebimento = 'todos' | 'falta' | 'cadastro'
+
+/** O item a caminho que a aba mostra: é nele que alguém preenche ou confere. */
+export function entraNaAba(item: ItemDoRecebimento, aba: AbaDoRecebimento): boolean {
+  if (item.situacao !== 'a caminho') return false
+  return aba === 'todos' || item.origem === aba
+}
+
+/**
+ * Os pedidos comprados, um por cartão e mais antigo primeiro, com todos os
+ * itens (Maria, 18/12/2026): em linhas soltas, o mesmo pedido aparecia duas
+ * vezes, e o SKU só se via abrindo o "Chegou".
+ */
+export async function pedidosACaminho(): Promise<PedidoACaminho[]> {
+  const solicitacoes = await db.solicitacao.findMany({
+    where: { status: StatusSolicitacao.comprado },
+    select: PEDIDO_COMPRADO,
+  })
+  return solicitacoes
+    .map((s) => {
+      const itens: ItemDoRecebimento[] = s.itens.map((i) => ({
+        id: i.id,
+        produto: i.produto?.nome ?? i.descricaoLivre ?? '-',
+        quantidade: i.quantidade,
+        externo: !i.produtoId,
+        sku: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
+        extras: i.skusExtrasTiny,
+        situacao: !chegaPelaCompra(i) ? 'estoque' : i.chegouEm ? 'chegou' : 'a caminho',
+        origem: origemDoSku(i),
+        compradoEm: i.compradoEm,
+      }))
+      const compras = itens
+        .filter((i) => i.situacao === 'a caminho')
+        .map((i) => (i.compradoEm ?? s.historico[0]?.criadoEm ?? s.dataSolicitacao).getTime())
+      return {
+        solicitacaoId: s.id,
+        codigo: s.codigo,
+        consultor: s.consultor.nome,
+        destinatario: s.entregaDestinatario,
+        cidade: s.entregaCidade,
+        uf: s.entregaUf,
+        teste: s.teste,
+        compradoEm: new Date(compras.length ? Math.min(...compras) : s.dataSolicitacao.getTime()),
+        itens,
+      }
+    })
+    .filter((p) => p.itens.some((i) => i.situacao === 'a caminho'))
+    .sort((a, b) => a.compradoEm.getTime() - b.compradoEm.getTime())
 }
 
 /** Status em que a solicitação está sob responsabilidade da expedição. */
@@ -398,6 +522,7 @@ export async function filaDeExpedicao(
       remetente: s.consultor.nome,
       saudacao: s.saudacaoCarta,
     }),
+    situacaoDaCarta: situacaoDaCarta(s),
     itens: s.itens.map((item) => ({
       produto: item.produto?.nome ?? item.descricaoLivre ?? '-',
       quantidade: item.quantidade,

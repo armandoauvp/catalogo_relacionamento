@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conferirSku, lerPlanilhaDeSkus, skusACorrigir } from './skus'
+import { conferirSku, lerPlanilhaDeSkus, separarSkus, skusACorrigir, skusDoItem } from './skus'
 
 const doTiny = [
   { codigo: 'PRES-VINHO-01', nome: 'Vinho El Enemigo', tipoVariacao: 'N' },
@@ -105,5 +105,24 @@ describe('corrigir SKU no reenvio', () => {
 
   it('campo vazio deixa o item como está', () => {
     expect(skusACorrigir(itens, { a: '  ', c: '' })).toEqual([])
+  })
+})
+
+describe('vários SKUs num item', () => {
+  it('separa por vírgula, ponto e vírgula ou linha, sem vazio nem repetido', () => {
+    expect(separarSkus(' 020-1 ;VELA-07,\n020-1, ')).toEqual(['020-1', 'VELA-07'])
+    expect(separarSkus(undefined)).toEqual([])
+  })
+
+  it('o SKU do item vale antes do presente, e os extras vêm depois', () => {
+    expect(skusDoItem({ skuTiny: '020-1', skusExtrasTiny: ['VELA-07'], produto: null })).toEqual([
+      '020-1',
+      'VELA-07',
+    ])
+    expect(skusDoItem({ skuTiny: null, produto: { skuTiny: 'CONS-1' } })).toEqual(['CONS-1'])
+  })
+
+  it('sem o primeiro, o item ainda não tem SKU, mesmo com extras', () => {
+    expect(skusDoItem({ skuTiny: null, skusExtrasTiny: ['VELA-07'], produto: null })).toEqual([])
   })
 })

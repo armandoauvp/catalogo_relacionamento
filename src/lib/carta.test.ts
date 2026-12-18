@@ -11,6 +11,8 @@ import {
   problemaDoGuia,
   problemaDoModelo,
   saudacaoSugerida,
+  situacaoDaCarta,
+  whereDaCarta,
 } from './carta'
 
 describe('primeiro nome', () => {
@@ -172,5 +174,34 @@ describe('espaço da mensagem', () => {
     const r = espacoRestante('x'.repeat(LIMITE_DA_MENSAGEM + 10))
     expect(r.excedeu).toBe(true)
     expect(r.restam).toBe(-10)
+  })
+})
+
+describe('carta feita', () => {
+  const base = { status: 'comprado', mensagemCarta: 'Parabéns!', cartaFeitaEm: null }
+
+  it('sem marca, a carta com mensagem está pendente', () => {
+    expect(situacaoDaCarta(base)).toBe('pendente')
+  })
+
+  it('a marca vale mais que o status: feita continua feita', () => {
+    expect(situacaoDaCarta({ ...base, cartaFeitaEm: new Date() })).toBe('feita')
+    expect(situacaoDaCarta({ ...base, status: 'cancelado', cartaFeitaEm: new Date() })).toBe(
+      'feita',
+    )
+  })
+
+  it('cancelada ou sem mensagem não fica pendente', () => {
+    expect(situacaoDaCarta({ ...base, status: 'cancelado' })).toBe('sem carta')
+    expect(situacaoDaCarta({ ...base, mensagemCarta: '   ' })).toBe('sem carta')
+  })
+
+  it('o where da pendente deixa de fora cancelada e sem mensagem', () => {
+    expect(whereDaCarta('pendente')).toEqual({
+      cartaFeitaEm: null,
+      status: { not: 'cancelado' },
+      mensagemCarta: { not: '' },
+    })
+    expect(whereDaCarta('feita')).toEqual({ cartaFeitaEm: { not: null } })
   })
 })

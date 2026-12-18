@@ -42,6 +42,7 @@ function pedido(sobrescritas: Partial<PedidoDeExpedicao> = {}): PedidoDeExpedica
       assinatura: 'Ana',
       ocasiao: 'Aniversário',
     },
+    situacaoDaCarta: 'pendente',
     itens: [{ produto: 'Caneca', quantidade: 2, deCatalogo: true, jaEmEstoque: true }],
     valorTotal: new Prisma.Decimal('100.00'),
     rastreio: null,
@@ -201,8 +202,8 @@ describe('skusDaChegada', () => {
     expect(skusDaChegada([catalogo, externo], { e: ' LUM-01 ' })).toEqual({
       ok: true,
       skus: [
-        { itemId: 'c', sku: 'AUVP-BEBIDAS-VINHO', externo: false, informado: false },
-        { itemId: 'e', sku: 'LUM-01', externo: true, informado: true },
+        { itemId: 'c', sku: 'AUVP-BEBIDAS-VINHO', extras: [], externo: false, informado: false },
+        { itemId: 'e', sku: 'LUM-01', extras: [], externo: true, informado: true },
       ],
     })
   })
@@ -226,7 +227,7 @@ describe('skusDaChegada', () => {
     const r = skusDaChegada([{ ...catalogo, sku: null }], { c: ' CONS-0099 ' })
     expect(r).toEqual({
       ok: true,
-      skus: [{ itemId: 'c', sku: 'CONS-0099', externo: false, informado: true }],
+      skus: [{ itemId: 'c', sku: 'CONS-0099', extras: [], externo: false, informado: true }],
     })
   })
 
@@ -238,6 +239,24 @@ describe('skusDaChegada', () => {
   it('digitar o mesmo SKU do cadastro não é informar outro', () => {
     const r = skusDaChegada([catalogo], { c: 'AUVP-BEBIDAS-VINHO' })
     expect(r.ok && r.skus[0]!.informado).toBe(false)
+  })
+
+  it('o item de fora que junta dois produtos ("Cuia + Vela") leva um SKU por produto', () => {
+    const cuiaEVela = { ...externo, produto: 'Cuia AUVP + Vela artesanal' }
+    expect(skusDaChegada([cuiaEVela], { e: '020-1, VELA-07' })).toEqual({
+      ok: true,
+      skus: [{ itemId: 'e', sku: '020-1', extras: ['VELA-07'], externo: true, informado: true }],
+    })
+  })
+
+  it('os SKUs já gravados no item voltam juntos, sem pedir de novo', () => {
+    const r = skusDaChegada([{ ...externo, sku: '020-1', extras: ['VELA-07'] }], {})
+    expect(r.ok && r.skus[0]).toMatchObject({ sku: '020-1', extras: ['VELA-07'], informado: false })
+  })
+
+  it('o presente do catálogo não junta outro SKU', () => {
+    const r = skusDaChegada([catalogo], { c: 'AUVP-BEBIDAS-VINHO; OUTRO-1' })
+    expect(!r.ok && r.erro).toContain('Vinho Alma Negra')
   })
 })
 

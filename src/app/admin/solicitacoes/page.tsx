@@ -3,6 +3,7 @@ import { exigirPermissao } from '@/lib/auth-guards'
 import { pode } from '@/lib/permissions'
 import { formatarBRL, totalDosItens } from '@/lib/money'
 import { formatarData } from '@/lib/datas'
+import { situacaoDaCarta, whereDaCarta } from '@/lib/carta'
 import { filtroSolicitacoesSchema } from '@/lib/validators/filtros'
 import { whereDaGestao, whereEmDevolucao } from '@/lib/solicitacoes-filtradas'
 import { hrefDoGrupo, hrefSemFiltro } from '@/lib/filtro-por-grupo'
@@ -116,9 +117,14 @@ export default async function AdminSolicitacoesPage({
     params.status ||
     params.fila ||
     params.rota ||
-    params.devolucao,
+    params.devolucao ||
+    params.carta,
   )
-  const emDevolucao = await db.solicitacao.count({ where: await whereEmDevolucao() })
+  const [emDevolucao, cartasPendentes] = await Promise.all([
+    db.solicitacao.count({ where: await whereEmDevolucao() }),
+    db.solicitacao.count({ where: whereDaCarta('pendente') }),
+  ])
+  const marcaCarta = pode(usuario.perfil, 'carta.marcarFeita')
 
   // O que o clique nos grupos da tabela ligou, com o "×" de cada um.
   const caminho = '/admin/solicitacoes'
@@ -156,6 +162,11 @@ export default async function AdminSolicitacoesPage({
       valor: filtro.rota,
       semEle: hrefSemFiltro(caminho, params, 'rota'),
     },
+    filtro.carta && {
+      coluna: 'Carta',
+      valor: filtro.carta,
+      semEle: hrefSemFiltro(caminho, params, 'carta'),
+    },
     filtro.devolucao && {
       coluna: 'Correios',
       valor: 'em devolução',
@@ -187,6 +198,7 @@ export default async function AdminSolicitacoesPage({
         : null,
     rastreio: s.rastreio,
     tinyStatus: s.tinyStatus,
+    carta: situacaoDaCarta(s),
   }))
 
   return (
@@ -291,6 +303,34 @@ export default async function AdminSolicitacoesPage({
               )}
             >
               {emDevolucao}
+            </span>
+          </LinkDeFiltro>
+        ) : null}
+        {marcaCarta || filtro.carta ? (
+          <LinkDeFiltro
+            href={
+              (filtro.carta === 'pendente'
+                ? hrefSemFiltro(caminho, params, 'carta')
+                : hrefDoGrupo(caminho, params, 'carta', 'pendente')) as Route
+            }
+            aria-current={filtro.carta === 'pendente' ? 'page' : undefined}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors',
+              filtro.carta === 'pendente'
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-input bg-background hover:bg-accent',
+            )}
+          >
+            Cartas pendentes
+            <span
+              className={cn(
+                'tabular-nums',
+                filtro.carta === 'pendente'
+                  ? 'text-primary-foreground/80'
+                  : 'text-muted-foreground',
+              )}
+            >
+              {cartasPendentes}
             </span>
           </LinkDeFiltro>
         ) : null}
@@ -399,6 +439,7 @@ export default async function AdminSolicitacoesPage({
             linhas={linhas}
             podeEncaminhar={pode(usuario.perfil, 'solicitacao.alterarStatus')}
             podeReceber={pode(usuario.perfil, 'expedicao.receberItem')}
+            podeMarcarCarta={marcaCarta}
             filtroDaUrl={params}
           />
         </>

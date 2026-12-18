@@ -136,6 +136,9 @@ Coisas que o código já garante e que não devem ser afrouxadas:
   o último comprado chega (`chegadaCompleta`). O lote e a troca de status
   recebem de uma vez os que faltavam. O SKU digitado no "Chegou" vale antes do
   cadastro e corrige o presente cujo SKU o Tiny não tem (Murilo, 08/12/2026).
+  O item de fora do catálogo que junta dois produtos ("Cuia + Vela") leva um
+  SKU por produto (`skusExtrasTiny`, CHECK), e cada um vira linha do pedido e
+  entrada no estoque; o do catálogo, nunca (Maria, 18/12/2026).
 - **`Produto.valor` nulo não é zero.** Seis produtos vieram sem preço; a tela
   diz "valor a definir". `SolicitacaoItem.valorUnitario` continua obrigatório e
   congela como zero nesses casos.
@@ -146,6 +149,11 @@ Coisas que o código já garante e que não devem ser afrouxadas:
 - **O lote não afrouxa a máquina de estados.** `caminhoDeEncaminhamento` insere
   o passo da aprovação quando ele falta, e cada passo vira uma linha do
   histórico. O que não pode andar volta como ignorado, com o motivo.
+- **Carta feita é marca, com autor.** Quem cuida das cartas (Maria, Admin de
+  Logística) marca a carta pronta na Gestão ou no detalhe (`carta.marcarFeita`,
+  `marcarCartaFeita`); `cartaFeitaEm` e `cartaFeitaPorId` andam juntos (CHECK),
+  e cada troca vira linha em `SolicitacaoAlteracao`. Cancelada e sem mensagem
+  não ficam pendentes (`situacaoDaCarta`, em `src/lib/carta.ts`).
 - **Kit que embala bebida não vai sozinho.** Três presentes existem para levar
   um vinho, e a planilha da área já diz isso no nome ("Escolha o vinho").
   O pareamento é por rótulo, não por produto: o kit declara

@@ -213,6 +213,21 @@ describe('admin de Logística', () => {
   })
 })
 
+describe('carta feita', () => {
+  it('marca quem cuida das cartas e os admins que veem a gestão', () => {
+    const marcam: Perfil[] = [Perfil.admin, Perfil.admin_relacionamento, Perfil.admin_logistica]
+    for (const perfil of Object.values(Perfil)) {
+      expect(pode(perfil, 'carta.marcarFeita'), perfil).toBe(marcam.includes(perfil))
+    }
+  })
+
+  it('quem marca enxerga todas as solicitações, onde a caixa fica', () => {
+    for (const perfil of Object.values(Perfil).filter((p) => pode(p, 'carta.marcarFeita'))) {
+      expect(escopoDeSolicitacoes(perfil), perfil).toBe('todas')
+    }
+  })
+})
+
 describe('custo dos envios', () => {
   it('fica fora do alcance do consultor, que também lê o dashboard', () => {
     expect(pode(Perfil.consultor, 'logistica.ver')).toBe(true)

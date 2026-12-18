@@ -124,7 +124,7 @@ const OPERACAO_DA_LOGISTICA: readonly PassoDoTour[] = [
     alvo: 'recebimento',
     titulo: 'Confirmar a chegada',
     texto:
-      'No Tiny, a aba Recebimento lista o que foi comprado e ainda não chegou. Com o item na mão, clique em "Chegou": ele entra no estoque do Tiny, e o pedido vai para a Expedição quando chega o último item.',
+      'No Tiny, a aba Recebimento mostra cada pedido comprado com o SKU de cada item. Preencha o que falta e confira o que veio do cadastro. Com o item na mão, clique em "Chegou": ele entra no estoque do Tiny, e o pedido vai para a Expedição quando chega o último item.',
     acao: 'expedicao.receberItem',
   },
   {
@@ -170,7 +170,7 @@ const TOURS: Record<Perfil, readonly PassoDoTour[]> = {
       alvo: 'lista-gestao',
       titulo: 'As solicitações, para consulta',
       texto:
-        'Todas as solicitações, para responder sobre um envio. A aprovação e o status ficam com o Relacionamento e o Financeiro.',
+        'Todas as solicitações, para responder sobre um envio. A coluna "Carta" é onde você marca a carta feita, e "Cartas pendentes" mostra as que faltam. A aprovação e o status ficam com o Relacionamento e o Financeiro.',
       acao: 'solicitacao.verTodas',
     },
     {

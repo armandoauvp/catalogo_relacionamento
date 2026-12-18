@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 import { after } from 'next/server'
 import { OrigemProduto, Prisma, StatusSolicitacao } from '@prisma/client'
 import { db } from '@/lib/db'
@@ -57,6 +58,7 @@ import { pesquisarProdutos } from '@/lib/tiny/api'
 import { conferirSku } from '@/lib/tiny/skus'
 import { gravarSkuConferido } from '@/lib/tiny/sku-do-item'
 import { rastreioVeioDoTiny, skusDaChegada } from '@/lib/expedicao'
+import { situacaoDaCarta } from '@/lib/carta'
 import { comoErro, primeiroErro, type ResultadoDaAction } from './comuns'
 
 /**
@@ -423,6 +425,7 @@ type ItemDaChegada = {
   produtoId: string | null
   descricaoLivre: string | null
   skuTiny: string | null
+  skusExtrasTiny: string[]
   quantidade: number
   doEstoque: boolean
   compradoEm: Date | null
@@ -453,6 +456,7 @@ async function conferirChegada(
       produto: i.produto?.nome ?? i.descricaoLivre ?? 'Presente',
       externo: !i.produtoId,
       sku: i.skuTiny?.trim() || i.produto?.skuTiny?.trim() || null,
+      extras: i.skusExtrasTiny,
     })),
     skusInformados,
   )
@@ -462,7 +466,7 @@ async function conferirChegada(
   if (tinyLigado(CONTA_PADRAO) && (await configuracaoTiny()).enviarPresentes) {
     const problemas: string[] = []
     try {
-      for (const { sku } of chegada.skus) {
+      for (const sku of chegada.skus.flatMap((s) => [s.sku, ...s.extras])) {
         const conferencia = conferirSku(sku, await pesquisarProdutos(CONTA_PADRAO, sku))
         if (!conferencia.ok) problemas.push(conferencia.erro)
         else nomesNoTiny.set(sku, conferencia.nomeNoTiny)
@@ -484,6 +488,7 @@ const ITENS_DA_CHEGADA = {
     produtoId: true,
     descricaoLivre: true,
     skuTiny: true,
+    skusExtrasTiny: true,
     quantidade: true,
     doEstoque: true,
     compradoEm: true,
@@ -589,6 +594,93 @@ export async function receberItem(
   }
 }
 
+/** O que se digita no Recebimento: os SKUs de cada item, por id. */
+const skusDoPedidoSchema = z.record(z.string().min(1).max(40), z.string().max(300))
+
+/**
+ * Guarda os SKUs digitados no cartão do pedido, sem dar chegada (Maria,
+ * 18/12/2026): quem recebe adianta o cadastro antes de o pacote chegar. Passa
+ * pela mesma conferência do "Chegou", só nos itens preenchidos.
+ */
+export async function salvarSkusDoPedido(
+  solicitacaoId: string,
+  informados: Record<string, string>,
+): Promise<ResultadoDaAction> {
+  try {
+    await autorizarAction('expedicao.receberItem')
+    const validado = skusDoPedidoSchema.safeParse(informados)
+    if (!validado.success) return { ok: false, erro: 'SKU inválido.' }
+
+    const solicitacao = await db.solicitacao.findUnique({
+      where: { id: solicitacaoId },
+      select: { id: true, status: true, itens: ITENS_DA_CHEGADA },
+    })
+    if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
+    if (solicitacao.status !== StatusSolicitacao.comprado) {
+      return { ok: false, erro: 'Os SKUs se preenchem aqui enquanto o pedido está em "Comprado".' }
+    }
+    const preenchidos = solicitacao.itens.filter(
+      (i) => chegaPelaCompra(i) && !i.chegouEm && validado.data[i.id]?.trim(),
+    )
+    if (!preenchidos.length) return { ok: false, erro: 'Preencha o SKU de algum item.' }
+
+    const chegada = await conferirChegada(preenchidos, validado.data)
+    if (!chegada.ok) return { ok: false, erro: chegada.erro }
+    await gravarSkusInformados(solicitacao.itens, chegada)
+
+    revalidatePath('/tiny/recebimento')
+    revalidatePath(`/admin/solicitacoes/${solicitacao.id}`)
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
+/**
+ * "Chegou tudo": os itens a caminho de um pedido chegam de uma vez, com os
+ * SKUs do cartão. É a troca de status de "Comprado" para a Expedição, com a
+ * mesma conferência do "Chegou" item a item.
+ */
+export async function receberPedido(
+  solicitacaoId: string,
+  informados: Record<string, string>,
+  /** Pula a conferência do SKU no Tiny: só para quem está na lista. */
+  semConferirSku = false,
+): Promise<ResultadoDaAction> {
+  try {
+    const usuario = await autorizarAction('expedicao.receberItem')
+    if (semConferirSku && !chegaSemConferirSku(usuario.email)) {
+      return { ok: false, erro: 'Dar chegada sem conferir o SKU não está liberado para você.' }
+    }
+    const validado = skusDoPedidoSchema.safeParse(informados)
+    if (!validado.success) return { ok: false, erro: 'SKU inválido.' }
+
+    const solicitacao = await db.solicitacao.findUnique({
+      where: { id: solicitacaoId },
+      select: { id: true, status: true, itens: ITENS_DA_CHEGADA },
+    })
+    if (!solicitacao) return { ok: false, erro: 'Solicitação não encontrada.' }
+    if (!ehChegadaDoItem(solicitacao.status, StatusSolicitacao.organizando_envio)) {
+      return { ok: false, erro: 'Só dá para confirmar a chegada de um pedido em "Comprado".' }
+    }
+
+    if (!semConferirSku) {
+      const chegada = await conferirChegada(solicitacao.itens, validado.data)
+      if (!chegada.ok) return { ok: false, erro: chegada.erro }
+      await gravarSkusInformados(solicitacao.itens, chegada)
+    }
+    await gravarMudancaDeStatus(
+      usuario.id,
+      solicitacao,
+      StatusSolicitacao.organizando_envio,
+      semConferirSku ? 'Chegada sem conferir o SKU no Tiny.' : null,
+    )
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
 /**
  * Guarda o SKU digitado no "Chegou" antes de qualquer mudança: se ela falhar,
  * o SKU conferido fica e a próxima tentativa não pede de novo.
@@ -596,17 +688,18 @@ export async function receberItem(
 async function gravarSkusInformados(
   itens: readonly ItemDaChegada[],
   chegada: {
-    skus: { itemId: string; sku: string; informado: boolean }[]
+    skus: { itemId: string; sku: string; extras: string[]; informado: boolean }[]
     nomesNoTiny: Map<string, string>
   },
 ) {
-  for (const { itemId, sku, informado } of chegada.skus) {
+  for (const { itemId, sku, extras, informado } of chegada.skus) {
     if (!informado) continue
     const item = itens.find((i) => i.id === itemId)
     await gravarSkuConferido(
       { id: itemId, produtoId: item?.produtoId ?? null, skuDoProduto: item?.produto?.skuTiny },
       sku,
       chegada.nomesNoTiny.get(sku),
+      extras,
     )
   }
 }
@@ -862,6 +955,53 @@ export async function marcarComoTeste(
     revalidatePath('/tiny/recebimento')
     revalidatePath('/solicitacoes')
     revalidatePath('/logistica')
+    return { ok: true, dados: undefined }
+  } catch (e) {
+    return comoErro(e)
+  }
+}
+
+/**
+ * Marca ou desmarca a carta como feita: o controle que a planilha da área
+ * tinha numa coluna (Maria, 18/12/2026). Cada troca vira uma linha nas
+ * alterações do pedido, com quem fez, e desmarcar também fica registrado.
+ */
+export async function marcarCartaFeita(
+  solicitacaoId: string,
+  feita: boolean,
+): Promise<ResultadoDaAction> {
+  try {
+    const usuario = await autorizarAction('carta.marcarFeita')
+    const atual = await db.solicitacao.findUnique({
+      where: { id: solicitacaoId },
+      select: { status: true, mensagemCarta: true, cartaFeitaEm: true },
+    })
+    if (!atual) return { ok: false, erro: 'Solicitação não encontrada.' }
+    if (Boolean(atual.cartaFeitaEm) === feita) return { ok: true, dados: undefined }
+    if (feita && situacaoDaCarta(atual) === 'sem carta') {
+      return { ok: false, erro: 'Esta solicitação não leva carta.' }
+    }
+
+    await db.$transaction([
+      db.solicitacao.update({
+        where: { id: solicitacaoId },
+        data: feita
+          ? { cartaFeitaEm: new Date(), cartaFeitaPorId: usuario.id }
+          : { cartaFeitaEm: null, cartaFeitaPorId: null },
+      }),
+      db.solicitacaoAlteracao.create({
+        data: {
+          solicitacaoId,
+          usuarioId: usuario.id,
+          campo: 'Carta',
+          antes: feita ? 'pendente' : 'feita',
+          depois: feita ? 'feita' : 'pendente',
+        },
+      }),
+    ])
+    revalidatePath(`/admin/solicitacoes/${solicitacaoId}`)
+    revalidatePath('/admin/solicitacoes')
+    revalidatePath('/expedicao')
     return { ok: true, dados: undefined }
   } catch (e) {
     return comoErro(e)

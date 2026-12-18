@@ -343,6 +343,9 @@ export default async function ExpedicaoPage({
                     {pedido.codigo}
                     {pedido.teste ? <Badge variant="warning">teste</Badge> : null}
                     {chegouAgora(pedido, agora) ? <Badge variant="info">Novo</Badge> : null}
+                    {pedido.situacaoDaCarta === 'pendente' ? (
+                      <Badge variant="warning">Carta pendente</Badge>
+                    ) : null}
                     {devolucaoDe(pedido.rastreio) ? (
                       <Badge variant="error">
                         {devolucaoDe(pedido.rastreio)!.voltouEm

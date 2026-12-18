@@ -34,8 +34,16 @@ export function Chegou({
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, iniciar] = useTransition()
-  const [sku, setSku] = useState(item.sku ?? '')
+  const doItem = [item.sku, ...(item.extras ?? [])].filter(Boolean).join(', ')
+  const [sku, setSku] = useState(doItem)
   const semSku = pedeSkuNaChegada(item)
+
+  // Abre com o que está no cartão agora, e não com o da primeira montagem.
+  function abrir() {
+    setSku(doItem)
+    setErro(null)
+    setAberto(true)
+  }
 
   function confirmar(pularConferencia = false) {
     setErro(null)
@@ -49,7 +57,7 @@ export function Chegou({
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setAberto(true)}>
+      <Button size="sm" variant="outline" onClick={abrir}>
         <PackageCheck aria-hidden="true" />
         Chegou
       </Button>
@@ -67,7 +75,9 @@ export function Chegou({
           </p>
 
           <div className="mt-4 space-y-1.5">
-            <Label htmlFor={`sku-${item.id}`}>SKU no Tiny</Label>
+            <Label htmlFor={`sku-${item.id}`}>
+              {item.externo ? 'SKUs no Tiny' : 'SKU no Tiny'}
+            </Label>
             <Input
               id={`sku-${item.id}`}
               value={sku}
@@ -77,9 +87,11 @@ export function Chegou({
               required={semSku}
             />
             <p className="text-muted-foreground text-xs leading-relaxed">
-              {semSku
-                ? 'Chega pela primeira vez: cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá. O presente do catálogo guarda o SKU e não pede mais.'
-                : 'O do cadastro. Se o Tiny não tiver este código, troque pelo certo: o presente passa a usar o novo.'}
+              {item.externo
+                ? 'Cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá. Se o item junta mais de um produto, como cuia e vela, informe um SKU para cada, separados por vírgula.'
+                : semSku
+                  ? 'Chega pela primeira vez: cadastre no Tiny (Cadastros → Produtos) e informe o SKU de lá. O presente do catálogo guarda o SKU e não pede mais.'
+                  : 'O do cadastro. Se o Tiny não tiver este código, troque pelo certo: o presente passa a usar o novo.'}
             </p>
           </div>
 

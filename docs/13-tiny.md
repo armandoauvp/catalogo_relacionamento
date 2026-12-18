@@ -294,15 +294,27 @@ sempre explícito: sem ele o Tiny faz balanço e substitui o saldo).
 - **No "Chegou"** (um item no Recebimento, ou os que faltavam no lote da Gestão
   e na troca de status), cada item recebido ganha uma linha em
   `entradas_estoque_tiny`, na mesma transação, com SKU, quantidade, o valor
-  congelado como custo e a observação "Chegou · SOL-...". Uma por item
-  (`solicitacao_item_id` único): chegar de novo depois de uma volta não soma
-  duas vezes. O item de estoque do mesmo pedido e o específico da casa
+  congelado como custo e a observação "Chegou · SOL-...". Uma por item e
+  SKU (`solicitacao_item_id` + `sku` únicos): chegar de novo depois de uma
+  volta não soma duas vezes. O item de estoque do mesmo pedido e o específico da casa
   (`doEstoque`) não entram: já estavam na prateleira. O pedido só vai ao Tiny
   quando chega o último item comprado.
 - **SKU no "Chegou"**: o campo vem com o SKU do cadastro e aceita outro. O
   digitado é conferido no Tiny, fica no item e vale antes do cadastro; se o
   SKU do cadastro não existe no Tiny, o presente passa a usar o novo
   (Murilo, 08/12/2026, a cadeira cadastrada com um código que o Tiny não tinha).
+- **Item que junta mais de um produto** (Maria, 18/12/2026): o de fora do
+  catálogo, como "Cuia AUVP + Vela artesanal", recebe um SKU por produto,
+  separados por vírgula. O primeiro fica em `sku_tiny`, os demais em
+  `skus_extras_tiny` (CHECK: só no item de fora do catálogo). Cada SKU vira
+  uma linha do pedido, com a quantidade do item e o valor só na primeira
+  (`linhasDoItem`), e uma entrada no estoque.
+- **Recebimento por pedido** (Maria, 18/12/2026): um cartão por pedido
+  comprado, com todos os itens e a origem do SKU de cada um (`origemDoSku`:
+  do cadastro, informado ou faltando). As abas "Falta SKU" e "SKU automático"
+  separam o que preencher do que conferir. "Salvar SKUs"
+  (`salvarSkusDoPedido`) confere e guarda sem dar chegada; "Chegou tudo"
+  (`receberPedido`) recebe o pedido inteiro, como a troca de status.
 - **Reposição sem destinatário**: na tela do produto em `/tiny/estoque`,
   "Dar entrada" com quantidade, custo e observação. Só soma ao estoque, sem
   pedido. Pede `tiny.operar`, e o produto é lido de novo no Tiny no servidor.

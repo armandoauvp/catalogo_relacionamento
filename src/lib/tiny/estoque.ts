@@ -1,7 +1,7 @@
 import { Prisma, type ContaTiny, type EntradaEstoqueTiny } from '@prisma/client'
 import { db } from '@/lib/db'
 import { lancarEntradaNoEstoque, pesquisarProdutos } from './api'
-import { conferirSku } from './skus'
+import { conferirSku, skusDoItem } from './skus'
 import {
   classificarErro,
   ErroDoTiny,
@@ -27,6 +27,8 @@ export type ItemQueChegou = {
   /** Só o item recebido entra no estoque: o de prateleira já estava lá. */
   chegouEm: Date | null
   skuTiny: string | null
+  /** Os outros SKUs do item que junta mais de um produto do Tiny. */
+  skusExtrasTiny?: readonly string[] | null
   descricaoLivre: string | null
   produto: { nome: string; skuTiny: string | null } | null
 }
@@ -37,7 +39,9 @@ export function observacaoDaChegada(codigo: string, teste: boolean): string {
 }
 
 /**
- * Uma entrada por item que chegou. O específico da casa (`doEstoque`) já estava
+ * Uma entrada por SKU de cada item que chegou: o item que junta dois produtos
+ * do Tiny ("Cuia + Vela") entra como os dois, e o preço fica na primeira, como
+ * no pedido. O específico da casa (`doEstoque`) já estava
  * na prateleira, então não entra de novo; item sem SKU não tem como entrar, e
  * o "Chegou" já barra esse caso antes.
  */
@@ -47,19 +51,17 @@ export function entradasDaChegada(
 ): Prisma.EntradaEstoqueTinyCreateManyInput[] {
   const observacao = observacaoDaChegada(solicitacao.codigo, solicitacao.teste)
   return itens.flatMap((item) => {
-    const sku = item.skuTiny?.trim() || item.produto?.skuTiny?.trim()
-    if (item.doEstoque || !item.chegouEm || !sku || item.quantidade <= 0) return []
-    return [
-      {
-        origem: 'chegada' as const,
-        solicitacaoItemId: item.id,
-        sku,
-        descricao: item.produto?.nome ?? item.descricaoLivre ?? 'Presente',
-        quantidade: item.quantidade,
-        precoUnitario: item.valorUnitario,
-        observacao,
-      },
-    ]
+    const skus = skusDoItem(item)
+    if (item.doEstoque || !item.chegouEm || !skus.length || item.quantidade <= 0) return []
+    return skus.map((sku, n) => ({
+      origem: 'chegada' as const,
+      solicitacaoItemId: item.id,
+      sku,
+      descricao: item.produto?.nome ?? item.descricaoLivre ?? 'Presente',
+      quantidade: item.quantidade,
+      precoUnitario: n === 0 ? item.valorUnitario : null,
+      observacao,
+    }))
   })
 }
 
@@ -82,6 +84,7 @@ export async function gravarEntradasDaChegada(
           doEstoque: true,
           chegouEm: true,
           skuTiny: true,
+          skusExtrasTiny: true,
           descricaoLivre: true,
           produto: { select: { nome: true, skuTiny: true } },
         },

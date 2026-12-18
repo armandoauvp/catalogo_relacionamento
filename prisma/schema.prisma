@@ -128,6 +128,7 @@ model Usuario {
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
 
   solicitacoes      Solicitacao[]             @relation("SolicitacoesDoConsultor")
+  cartasFeitas      Solicitacao[]             @relation("CartasFeitas")
   historicos        SolicitacaoHistorico[]
   clientesCriados   Cliente[]                 @relation("ClientesCriadosPor")
   statusDefinidos   StatusOperacionalSemana[]
@@ -342,25 +343,32 @@ model Solicitacao {
   /// saldo do mês e da trilha da Logística, e vai ao Tiny marcada como teste.
   teste Boolean @default(false)
 
+  /// A carta foi feita (impressa ou escrita) por quem cuida delas: o controle
+  /// que a planilha da área tinha numa coluna. Nulo é pendente. CHECK com o autor.
+  cartaFeitaEm    DateTime? @map("carta_feita_em")
+  cartaFeitaPorId String?   @map("carta_feita_por_id")
+
   dataSolicitacao DateTime @default(now()) @map("data_solicitacao")
   atualizadoEm    DateTime @updatedAt @map("atualizado_em")
 
-  consultor    Usuario                @relation("SolicitacoesDoConsultor", fields: [consultorId], references: [id], onDelete: Restrict)
-  cliente      Cliente                @relation(fields: [clienteId], references: [id], onDelete: Restrict)
-  itens        SolicitacaoItem[]
-  historico    SolicitacaoHistorico[]
+  consultor     Usuario                @relation("SolicitacoesDoConsultor", fields: [consultorId], references: [id], onDelete: Restrict)
+  cliente       Cliente                @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  cartaFeitaPor Usuario?               @relation("CartasFeitas", fields: [cartaFeitaPorId], references: [id], onDelete: Restrict)
+  itens         SolicitacaoItem[]
+  historico     SolicitacaoHistorico[]
   /// A demanda que a aprovação abriu na trilha da Logística.
-  demanda      DemandaLogistica?
+  demanda       DemandaLogistica?
   /// O pedido que a aprovação abriu no Tiny, quando a integração está ligada.
-  pedidoTiny   PedidoTiny?
+  pedidoTiny    PedidoTiny?
   /// O que o Admin corrigiu no pedido depois de criado, campo a campo.
-  alteracoes   SolicitacaoAlteracao[]
-  notificacoes Notificacao[]
+  alteracoes    SolicitacaoAlteracao[]
+  notificacoes  Notificacao[]
 
   @@index([consultorId, dataSolicitacao])
   @@index([status])
   @@index([clienteId])
   @@index([dataSolicitacao])
+  @@index([cartaFeitaEm])
   @@map("solicitacoes")
 }
 
@@ -402,13 +410,18 @@ model SolicitacaoItem {
   /// fora do catálogo, depois de cadastrá-lo lá: é como ele entra no estoque.
   /// O item do catálogo usa o SKU do produto e deixa este nulo.
   skuTiny        String?   @map("sku_tiny")
+  /// Os outros SKUs do item fora do catálogo que junta mais de um produto do
+  /// Tiny ("Cuia + Vela": 020-1 e o da vela). O primeiro continua em `skuTiny`;
+  /// cada um vira uma linha do pedido e uma entrada no estoque, com a mesma
+  /// quantidade do item. Só no item de fora do catálogo: uma CHECK garante.
+  skusExtrasTiny String[]  @default([]) @map("skus_extras_tiny")
 
-  solicitacao      Solicitacao         @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
-  produto          Produto?            @relation(fields: [produtoId], references: [id], onDelete: Restrict)
-  compradoPor      Usuario?            @relation("ItensComprados", fields: [compradoPorId], references: [id], onDelete: Restrict)
-  recebidoPor      Usuario?            @relation("ItensRecebidos", fields: [recebidoPorId], references: [id], onDelete: Restrict)
-  /// A entrada no estoque do Tiny lançada quando o item chegou.
-  entradaNoEstoque EntradaEstoqueTiny?
+  solicitacao       Solicitacao          @relation(fields: [solicitacaoId], references: [id], onDelete: Cascade)
+  produto           Produto?             @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  compradoPor       Usuario?             @relation("ItensComprados", fields: [compradoPorId], references: [id], onDelete: Restrict)
+  recebidoPor       Usuario?             @relation("ItensRecebidos", fields: [recebidoPorId], references: [id], onDelete: Restrict)
+  /// As entradas no estoque do Tiny lançadas quando o item chegou: uma por SKU.
+  entradasNoEstoque EntradaEstoqueTiny[]
 
   @@index([solicitacaoId])
   @@index([produtoId])
@@ -841,8 +854,9 @@ model EntradaEstoqueTiny {
   id                 String               @id @default(cuid())
   conta              ContaTiny            @default(consultoria)
   origem             OrigemEntradaEstoque
-  /// O item que chegou. Único: chegar de novo depois de uma volta não lança outra entrada.
-  solicitacaoItemId  String?              @unique @map("solicitacao_item_id")
+  /// O item que chegou. Único com o SKU: chegar de novo depois de uma volta não
+  /// lança outra entrada, e o item com mais de um SKU lança uma por SKU.
+  solicitacaoItemId  String?              @map("solicitacao_item_id")
   sku                String
   /// Já conhecido quando a entrada parte da tela do produto; senão, a fila procura pelo SKU.
   tinyProdutoId      String?              @map("tiny_produto_id")
@@ -865,6 +879,7 @@ model EntradaEstoqueTiny {
   solicitacaoItem SolicitacaoItem? @relation(fields: [solicitacaoItemId], references: [id], onDelete: Restrict)
   criadoPor       Usuario?         @relation(fields: [criadoPorId], references: [id], onDelete: SetNull)
 
+  @@unique([solicitacaoItemId, sku])
   @@index([envio, proximaTentativaEm])
   @@index([sku])
   @@index([criadoEm])

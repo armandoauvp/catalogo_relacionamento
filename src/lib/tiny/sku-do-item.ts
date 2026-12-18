@@ -30,8 +30,13 @@ export async function gravarSkuConferido(
   item: { id: string; produtoId: string | null; skuDoProduto: string | null | undefined },
   sku: string,
   nomeNoTiny?: string,
+  /** Os outros SKUs do item que junta mais de um produto; ausente, não mexe. */
+  extras?: readonly string[],
 ) {
-  await db.solicitacaoItem.update({ where: { id: item.id }, data: { skuTiny: sku } })
+  await db.solicitacaoItem.update({
+    where: { id: item.id },
+    data: { skuTiny: sku, ...(extras ? { skusExtrasTiny: [...extras] } : {}) },
+  })
   if (item.produtoId && !(await skuDoCadastroValido(item.skuDoProduto))) {
     await db.produto.update({
       where: { id: item.produtoId },

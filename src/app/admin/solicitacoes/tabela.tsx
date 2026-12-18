@@ -23,6 +23,8 @@ import { ROTULO_STATUS } from '@/lib/status'
 import { encaminharEmLote, type ResumoDoLote } from '@/lib/actions/solicitacoes'
 import type { Encaminhamento } from '@/lib/status'
 import { cn } from '@/lib/utils'
+import type { SituacaoDaCarta } from '@/lib/carta'
+import { CaixaDaCarta } from '@/components/carta-feita'
 
 /**
  * Lista da gestão, com encaminhamento em lote.
@@ -55,6 +57,7 @@ export type LinhaDaGestao = {
   precisaDeCompra: boolean | null
   rastreio: string | null
   tinyStatus: string | null
+  carta: SituacaoDaCarta
 }
 
 /** Status em que o encaminhamento em lote faz sentido. */
@@ -67,12 +70,15 @@ export function TabelaDaGestao({
   linhas,
   podeEncaminhar,
   podeReceber,
+  podeMarcarCarta,
   filtroDaUrl,
 }: {
   linhas: LinhaDaGestao[]
   podeEncaminhar: boolean
   /** Dá o "Chegou" em lote nos comprados (`expedicao.receberItem`). */
   podeReceber: boolean
+  /** Marca a carta como feita (`carta.marcarFeita`); os demais só leem. */
+  podeMarcarCarta: boolean
   /** A query da tela, para os grupos da linha virarem filtro. */
   filtroDaUrl: ParametrosDaUrl
 }) {
@@ -169,6 +175,7 @@ export function TabelaDaGestao({
               <TableHead className="text-right">Valor</TableHead>
               <TableHead>Rota</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Carta</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -283,6 +290,25 @@ export function TabelaDaGestao({
                         {l.rastreio}
                       </span>
                     ) : null}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {l.carta === 'sem carta' ? (
+                      <span className="text-muted-foreground">-</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-2">
+                        <CaixaDaCarta
+                          solicitacaoId={l.id}
+                          codigo={l.codigo}
+                          feita={l.carta === 'feita'}
+                          podeMarcar={podeMarcarCarta}
+                        />
+                        <FiltroDoGrupo {...grupo('carta', l.carta)} rotulo={`carta ${l.carta}`}>
+                          <Badge variant={l.carta === 'feita' ? 'success' : 'muted'}>
+                            {l.carta}
+                          </Badge>
+                        </FiltroDoGrupo>
+                      </span>
+                    )}
                   </TableCell>
                 </TableRow>
               )

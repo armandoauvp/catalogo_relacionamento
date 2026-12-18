@@ -40,6 +40,21 @@ describe('entrada no estoque quando o item chega', () => {
     })
   })
 
+  it('o item que junta dois produtos entra como os dois, com o preço só na primeira', () => {
+    const cuiaEVela = item({
+      produto: null,
+      descricaoLivre: 'Cuia + Vela',
+      skuTiny: '020-1',
+      skusExtrasTiny: ['VELA-07'],
+    })
+    const entradas = entradasDaChegada(solicitacao, [cuiaEVela])
+    expect(entradas.map((e) => [e.sku, e.quantidade])).toEqual([
+      ['020-1', 2],
+      ['VELA-07', 2],
+    ])
+    expect(entradas[1]!.precoUnitario).toBeNull()
+  })
+
   it('o específico da casa já estava na prateleira, e item sem SKU não tem como entrar', () => {
     const daCasa = item({ id: 'a', doEstoque: true })
     const semSku = item({ id: 'b', produto: { nome: 'Caneca', skuTiny: null } })

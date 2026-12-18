@@ -444,7 +444,7 @@ export const FAQ: ItemDaFaq[] = [
     id: 'confirmar-chegada',
     pergunta: 'O item comprado chegou. O que faço?',
     resposta:
-      'No Tiny, na aba Recebimento: um item por linha, cada um que o Financeiro comprou e ainda não chegou, com o que vai junto no pedido. O de estoque do mesmo pedido não aparece, já está na prateleira. Com o item na mão e conferido, clique em "Chegou" na linha dele. O campo SKU vem com o do cadastro: confira, e se o Tiny não tiver esse código, troque pelo certo, que o presente passa a usar. Item de fora do catálogo e presente que chega pela primeira vez precisam do SKU digitado, depois de cadastrados no Tiny. O item entra no estoque de lá. Quando chega o último item comprado, o pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny, que dá a saída. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item sem SKU fica de fora do lote e vai pelo Recebimento, que pede o SKU. Quem a Logística liberou vê "Dar chegada mesmo assim" quando o SKU não confere: o pacote segue, e o pedido fica em Falhou na tela do Tiny até alguém acertar o cadastro e reenviar.',
+      'No Tiny, na aba Recebimento: um cartão por pedido comprado, com todos os itens e o SKU de cada um. O de estoque e o que já chegou aparecem apagados, só para você saber o que vai junto. A aba "Falta SKU" mostra o que preencher, e "SKU automático" o que veio sozinho do cadastro do presente, para conferir. Preencha ali mesmo e clique em "Salvar SKUs": eles são conferidos no Tiny e ficam guardados, sem dar chegada. Item de fora do catálogo que junta mais de um produto, como cuia e vela, leva um SKU para cada, separados por vírgula. Com o item na mão e conferido, clique em "Chegou" na linha dele, ou em "Chegou tudo" para o pedido inteiro. Se o Tiny não tiver o código do cadastro, clique em "trocar" e informe o certo, que o presente passa a usar. O item entra no estoque de lá. Quando chega o último item comprado, o pedido passa a "Pronto para processar", com o selo "Novo", e vira pedido no Tiny, que dá a saída. O número no item "Expedição" do menu mostra quantos estão prontos. Para o que já está no estoque da área, o Admin de Relacionamento também dá o "Chegou": na Gestão, marque as solicitações em "Comprado" e clique em "Chegou", em lote. Pedido com item sem SKU fica de fora do lote e vai pelo Recebimento, que pede o SKU. Quem a Logística liberou vê "Dar chegada mesmo assim" quando o SKU não confere: o pacote segue, e o pedido fica em Falhou na tela do Tiny até alguém acertar o cadastro e reenviar.',
     href: '/tiny/recebimento',
     rotuloDoLink: 'Abrir o Recebimento',
     exige: 'expedicao.receberItem',
@@ -480,6 +480,16 @@ export const FAQ: ItemDaFaq[] = [
     rotuloDoLink: 'Abrir o catálogo',
     exige: 'catalogo.ver',
     termos: ['esgotado', 'estoque', 'loja', 'fornecedor', 'preço', 'indisponível', 'acabou'],
+  },
+  {
+    id: 'carta-feita',
+    pergunta: 'Como marco que uma carta já foi feita?',
+    resposta:
+      'Na Gestão de solicitações, a coluna "Carta" tem uma caixa por pedido: marque quando a carta estiver pronta. O atalho "Cartas pendentes" mostra só as que faltam, e clicar no selo "pendente" ou "feita" filtra a lista. A mesma caixa fica no detalhe do pedido, com quem marcou e quando, e cada troca entra nas alterações do pedido. Pedido cancelado não leva carta. Na Expedição, o pedido com a carta ainda por fazer aparece com o selo "Carta pendente".',
+    href: '/admin/solicitacoes?carta=pendente',
+    rotuloDoLink: 'Ver as cartas pendentes',
+    exige: 'carta.marcarFeita',
+    termos: ['carta', 'feita', 'pronta', 'pendente', 'impressa', 'controle', 'planilha', 'marcar'],
   },
   {
     id: 'carta-na-expedicao',
